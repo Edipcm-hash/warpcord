@@ -59,6 +59,7 @@ Sonradan **Gelişmiş → Kurulum yöntemi**'nden değiştirilir.
 | DNS zehirli | Canlı durum → **DNS** kırmızıysa `Yeniden Bağlan` (adaptör 1.1.1.1'e alınır, yedeklenir) |
 | Ağ değişti | Üstte çıkan şeritten **Yeniden Bağlan** |
 | Discord açılmıyor | **Discord'u yeniden başlat** (durum çubuğu) |
+| SAC modu açıkken Discord yavaş/bağlanmıyor | Ayarlar → Genel → **SAC-güvenli modu kapat**; mod deneyseldir, PAC yalnızca Discord alan adlarını proxy'ler, proxy ölürse doğrudan bağlanır |
 
 Daha derin: `tani.bat` (veya Ayarlar → Hakkında → **Tanı paketi**), `heal.log`, `install.log`.
 
