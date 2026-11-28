@@ -342,7 +342,7 @@ namespace WarpCord
             SetAdvanced(_settings.Advanced);
 
             _repoText.Text = DescribeEngineSource();
-            _versionText.Text = "arayüz " + AppInfo.Version;
+            _versionText.Text = L10n.T("arayüz") + " " + AppInfo.Version;
             UpdateAdminUi();
             UpdateSacUi();
 
@@ -678,8 +678,8 @@ namespace WarpCord
             UpdateTray(s);
             MaybeAutoHeal(s);
             _versionText.Text = L10n.P(string.IsNullOrEmpty(s.Version)
-                ? "arayüz " + AppInfo.Version
-                : "WarpCord " + s.Version + " · arayüz " + AppInfo.Version);
+                ? L10n.T("arayüz") + " " + AppInfo.Version
+                : "WarpCord " + s.Version + " · " + L10n.T("arayüz") + " " + AppInfo.Version);
 
             _statusBtn.IsEnabled = !_busy && Paths.StatusScript != null;
             _diagBtn.IsEnabled = !_busy && Paths.DiagnoseScript != null;
@@ -711,13 +711,13 @@ namespace WarpCord
         {
             SetPill(L10n.T("SORUN VAR"), Color.FromRgb(0xF8, 0x71, 0x71));
             var reasons = new List<string>();
-            if (!s.SingBoxRunning) reasons.Add("sing-box çalışmıyor");
-            if (s.DpiMode && !s.FragRunning) reasons.Add("DPI proxy çalışmıyor");
-            if (s.DnsPoisoned) reasons.Add("DNS zehirli");
-            else if (s.DnsChecked && !s.DnsOk) reasons.Add("DNS çözümlenemiyor");
-            if (s.ApiChecked && !s.ApiOk) reasons.Add("Discord API yanıt vermiyor");
-            if (!s.TunUp) reasons.Add("TUN adaptörü ayakta değil");
-            if (reasons.Count == 0) reasons.Add("tünel doğrulanamadı");
+            if (!s.SingBoxRunning) reasons.Add(L10n.T("sing-box çalışmıyor"));
+            if (s.DpiMode && !s.FragRunning) reasons.Add(L10n.T("DPI proxy çalışmıyor"));
+            if (s.DnsPoisoned) reasons.Add(L10n.T("DNS zehirli"));
+            else if (s.DnsChecked && !s.DnsOk) reasons.Add(L10n.T("DNS çözümlenemiyor"));
+            if (s.ApiChecked && !s.ApiOk) reasons.Add(L10n.T("Discord API yanıt vermiyor"));
+            if (!s.TunUp) reasons.Add(L10n.T("TUN adaptörü ayakta değil"));
+            if (reasons.Count == 0) reasons.Add(L10n.T("tünel doğrulanamadı"));
             if (reasons.Count > 3) reasons.RemoveRange(3, reasons.Count - 3);
 
             _statusDetail.Text = L10n.P( "Sorun: " + string.Join(", ", reasons.ToArray()) +

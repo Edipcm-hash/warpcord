@@ -213,6 +213,13 @@ namespace WarpCord
             _installBtn.Click += delegate { InstallSelf(); };
             _removeInstallBtn.Click += delegate { RemoveSelf(); };
             _sacBtn.Click += delegate { ToggleSac(); };
+            System.Windows.Automation.AutomationProperties.SetName(_sacBtn, L10n.T("SAC-güvenli modu aç"));
+            System.Windows.Automation.AutomationProperties.SetName(_installBtn, L10n.T("Bu makineye kur"));
+            System.Windows.Automation.AutomationProperties.SetName(_removeInstallBtn, L10n.T("Kaldır"));
+            System.Windows.Automation.AutomationProperties.SetName(_updateBtn, L10n.T("Sürümü denetle"));
+            System.Windows.Automation.AutomationProperties.SetName(_downloadBtn, L10n.T("İndir"));
+            System.Windows.Automation.AutomationProperties.SetName(_bundleBtn, L10n.T("Tanı paketi"));
+            System.Windows.Automation.AutomationProperties.SetName(_readinessBtn, L10n.T("Hazırlığı denetle"));
             _readinessBtn.Click += delegate { RunReadiness(); };
             _endpointsBtn.Click += delegate { RunEndpoints(); };
             _useBestBtn.Click += delegate { UseBestEndpoint(); };

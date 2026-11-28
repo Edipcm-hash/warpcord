@@ -78,6 +78,13 @@ namespace WarpCord
             Check("unknown falls back", L10n.T("bilinmeyen metin") == "bilinmeyen metin");
             Check("phrase replace", L10n.P("WARP tüneli · uç 1.2.3.4") == "WARP tunnel · endpoint 1.2.3.4");
             Check("phrase keeps english", L10n.P("running") == "running");
+            string[] required = { "arayüz", "API gecikmesi", "EK SÜREÇLER (DENEYSEL)", "KURULUM",
+                                  "SAC modu açık", "Discord API yanıt vermiyor", "İmza" };
+            int untranslated = 0;
+            foreach (string key in required) { if (L10n.T(key) == key) untranslated++; }
+            Check("ui strings have english", untranslated == 0);
+            if (untranslated > 0) Console.WriteLine("    eksik ceviri: " + untranslated);
+            Check("phrase translates a reason", L10n.P("Sorun: DNS zehirli") == "Problem: DNS is poisoned");
             L10n.Lang = previous;
         }
 
