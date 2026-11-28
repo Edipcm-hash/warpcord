@@ -1,7 +1,13 @@
 # Değişiklik günlüğü
 
-Sürüm notlarının depodaki kopyası. Ayrıntılı sürümler: [v5.1.1](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.1) · [v5.1.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.0) · [v5.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.0.0) · [v4.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v4.0.0) · [v3.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v3.0.0) · [v2.5.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v2.5.0)
+Sürüm notlarının depodaki kopyası. Ayrıntılı sürümler: [v5.1.2](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.2) · [v5.1.1](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.1) · [v5.1.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.0) · [v5.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.0.0) · [v4.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v4.0.0) · [v3.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v3.0.0) · [v2.5.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v2.5.0)
 
+## Arayüz 5.1.2 — PAC kuralları test edildi
+
+- **PAC tek kaynaktan** üretiliyor (`tools/warppac.ps1`); `warpac.ps1` ve test aynı üreteci kullanıyor.
+- **`PROXY ...; DIRECT` yedeği**: yerel proxy ölürse Discord tümden susmuyor, doğrudan bağlanıyor.
+- **Test bir hata yakaladı**: `discord.dev` ve `discord.media` (kök alan adları) doğrudan gidiyordu; artık eşleşiyor.
+- `tools/pac-test.ps1`: PAC'ı Windows JScript motorunda çalıştırıp 9 anahtarı doğruluyor (negatifler dahil); **CI'da her push'ta koşuyor**.
 ## Arayüz 5.1.1 — İngilizce arayüz düzeltmesi
 
 - **Çeviri hatası giderildi**: 45 metin (API gecikmesi, EK SÜREÇLER, kurulum/SAC metinleri, alt bilgi sözcüğü) cümle eşleme tablosuna düşmüş, arayüzde Türkçe kalıyordu; ana sözlüğe taşındı.
