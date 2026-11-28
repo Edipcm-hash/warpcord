@@ -87,7 +87,7 @@ fun MainScreen(
     onToggle: () -> Unit,
     onRepair: () -> Unit,
     onCheckUpdate: () -> Unit,
-    onScopeChange: (Boolean, Boolean) -> Unit,
+    onScopeChange: (Boolean, Boolean, Boolean) -> Unit,
     onClearLogs: () -> Unit,
     onCopyLogs: () -> Unit,
     onOpenUrl: (String) -> Unit
@@ -365,7 +365,7 @@ private fun StatusRing(state: WarpState, language: String, animate: Boolean) {
             Text(
                 latencyText,
                 color = if (hasLatency) Palette.Cyan else Palette.Faint,
-                fontSize = if (hasLatency) 40.sp else 26.sp,
+                fontSize = if (hasLatency) 40.sp else 22.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
@@ -434,27 +434,65 @@ private fun GhostButton(text: String, modifier: Modifier = Modifier, onClick: ()
 }
 
 @Composable
-private fun ScopeChips(state: WarpState, language: String, onChange: (Boolean, Boolean) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        ScopeChip(
-            label = t(language, "discordApp"),
-            available = state.discordInstalled,
-            checked = state.includeDiscord,
-            accent = Palette.Cyan,
-            modifier = Modifier.weight(1f),
-            onToggle = { onChange(!state.includeDiscord, state.includeBrowsers) }
-        )
-        ScopeChip(
-            label = if (state.browsersInstalled > 0) "${t(language, "browsers")} (${state.browsersInstalled})" else t(language, "browsers"),
-            available = state.browsersInstalled > 0,
-            checked = state.includeBrowsers,
-            accent = Palette.Violet,
-            modifier = Modifier.weight(1f),
-            onToggle = { onChange(state.includeDiscord, !state.includeBrowsers) }
-        )
+private fun ScopeChips(state: WarpState, language: String, onChange: (Boolean, Boolean, Boolean) -> Unit) {
+    Column {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            ScopeChip(
+                label = t(language, "discordApp"),
+                available = state.discordInstalled,
+                checked = state.includeDiscord && !state.includeAll,
+                accent = Palette.Cyan,
+                modifier = Modifier.weight(1f),
+                onToggle = { onChange(!state.includeDiscord, state.includeBrowsers, false) }
+            )
+            ScopeChip(
+                label = if (state.browsersInstalled > 0) "${t(language, "browsers")} (${state.browsersInstalled})" else t(language, "browsers"),
+                available = state.browsersInstalled > 0,
+                checked = state.includeBrowsers && !state.includeAll,
+                accent = Palette.Violet,
+                modifier = Modifier.weight(1f),
+                onToggle = { onChange(state.includeDiscord, !state.includeBrowsers, false) }
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(13.dp))
+                .background(if (state.includeAll) Palette.Green.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.04f))
+                .border(1.dp, if (state.includeAll) Palette.Green.copy(alpha = 0.5f) else Palette.PanelEdge, RoundedCornerShape(13.dp))
+                .clickable { onChange(state.includeDiscord, state.includeBrowsers, !state.includeAll) }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(16.dp)
+                    .clip(CircleShape)
+                    .background(if (state.includeAll) Palette.Green else Color.White.copy(alpha = 0.14f))
+            )
+            Spacer(Modifier.width(8.dp))
+            Column {
+                Text(
+                    t(language, "allApps"),
+                    color = if (state.includeAll) Palette.Text else Palette.Dim,
+                    fontSize = 12.sp,
+                    fontWeight = if (state.includeAll) FontWeight.SemiBold else FontWeight.Normal
+                )
+                Text(t(language, "allAppsHint"), color = Palette.Faint, fontSize = 10.sp, lineHeight = 13.sp)
+            }
+        }
+        if (state.browserNames.isNotEmpty() && !state.includeAll) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "${t(language, "detected")}: ${state.browserNames.joinToString(", ")}",
+                color = Palette.Faint,
+                fontSize = 10.sp,
+                lineHeight = 14.sp
+            )
+        }
     }
 }
-
 @Composable
 private fun ScopeChip(
     label: String,

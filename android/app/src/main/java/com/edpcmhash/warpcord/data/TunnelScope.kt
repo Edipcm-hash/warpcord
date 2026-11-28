@@ -13,7 +13,11 @@ object TunnelScope {
     /** Browsers that can host web Discord when the app is unavailable. */
     val BROWSERS = listOf(
         "com.android.chrome",
+        "com.chrome.beta",
+        "com.chrome.dev",
+        "com.chrome.canary",
         "org.mozilla.firefox",
+        "org.mozilla.fenix",
         "com.sec.android.app.sbrowser",
         "com.microsoft.emmx",
         "com.brave.browser",
@@ -21,7 +25,9 @@ object TunnelScope {
         "com.opera.gx",
         "com.yandex.browser",
         "com.duckduckgo.mobile.android",
-        "com.vivaldi.browser"
+        "com.vivaldi.browser",
+        "com.kiwibrowser.browser",
+        "com.UCMobile.intl"
     )
 
     enum class Problem { NOTHING_SELECTED, NOTHING_INSTALLED }
@@ -30,33 +36,37 @@ object TunnelScope {
         val included: List<String>,
         val browsers: List<String>,
         val discordIncluded: Boolean,
+        val allApps: Boolean,
         val problem: Problem?
     )
 
     /**
-     * Builds the IncludedApplications list: the Discord app when selected and
-     * installed, the installed browsers when requested, and always ourselves so
-     * the latency probe actually travels through the tunnel.
+     * Builds the IncludedApplications list. An empty list means "no
+     * IncludedApplications key", i.e. every app goes through the tunnel - the
+     * fallback for phones where per-app capturing misbehaves.
      */
     fun resolve(
         installed: Set<String>,
         includeDiscord: Boolean,
-        includeBrowsers: Boolean
+        includeBrowsers: Boolean,
+        includeAll: Boolean = false
     ): Resolution {
-        val included = ArrayList<String>()
-        val installedBrowsers = ArrayList<String>()
+        val installedBrowsers = BROWSERS.filter { installed.contains(it) }
 
+        if (includeAll) {
+            return Resolution(
+                included = emptyList(),
+                browsers = installedBrowsers,
+                discordIncluded = installed.contains(DISCORD),
+                allApps = true,
+                problem = null
+            )
+        }
+
+        val included = ArrayList<String>()
         val discordSelected = includeDiscord && installed.contains(DISCORD)
         if (discordSelected) included.add(DISCORD)
-
-        if (includeBrowsers) {
-            BROWSERS.forEach { browser ->
-                if (installed.contains(browser)) {
-                    included.add(browser)
-                    installedBrowsers.add(browser)
-                }
-            }
-        }
+        if (includeBrowsers) included.addAll(installedBrowsers)
 
         // Always capture ourselves; otherwise the probe measures the raw network.
         included.add(SELF)
@@ -71,6 +81,7 @@ object TunnelScope {
             included = included.distinct(),
             browsers = installedBrowsers,
             discordIncluded = discordSelected,
+            allApps = false,
             problem = problem
         )
     }
@@ -79,6 +90,7 @@ object TunnelScope {
     fun describe(resolution: Resolution): String {
         if (resolution.problem == Problem.NOTHING_SELECTED) return "kapsam seçilmedi"
         if (resolution.problem == Problem.NOTHING_INSTALLED) return "seçilen uygulamalar kurulu değil"
+        if (resolution.allApps) return "tüm uygulamalar"
         val parts = ArrayList<String>()
         if (resolution.discordIncluded) parts.add("Discord")
         if (resolution.browsers.isNotEmpty()) parts.add("${resolution.browsers.size} tarayıcı")

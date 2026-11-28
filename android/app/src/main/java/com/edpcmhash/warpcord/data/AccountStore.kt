@@ -48,6 +48,10 @@ class AccountStore(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_SCOPE_BROWSERS, value).apply()
 
     /** True once we picked a sensible default for the scope on this device. */
+    var includeAll: Boolean
+        get() = prefs.getBoolean(KEY_SCOPE_ALL, false)
+        set(value) = prefs.edit().putBoolean(KEY_SCOPE_ALL, value).apply()
+
     var scopeInitialised: Boolean
         get() = prefs.getBoolean(KEY_SCOPE_INIT, false)
         set(value) = prefs.edit().putBoolean(KEY_SCOPE_INIT, value).apply()
@@ -60,5 +64,6 @@ class AccountStore(context: Context) {
         const val KEY_SCOPE_DISCORD = "scopeDiscord"
         const val KEY_SCOPE_BROWSERS = "scopeBrowsers"
         const val KEY_SCOPE_INIT = "scopeInitialised"
+        const val KEY_SCOPE_ALL = "scopeAll"
     }
 }

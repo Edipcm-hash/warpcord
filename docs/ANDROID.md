@@ -34,6 +34,14 @@ Tünel, `IncludedApplications` ile **yalnızca seçilen** uygulamaları yakalar;
 
 Discord uygulaması yoksa ve tarayıcı seçiliyse uygulama bağlanmaya izin verir; TR'de Play'de Discord olmadığı için bu yol önemli.
 
+### 0.3.0 — tarayıcı bağlantısı düzeltmesi
+- **IPv6 rotası eklendi**: `AllowedIPs` yalnızca `0.0.0.0/0` idi; tarayıcı AAAA kaydı alıp IPv6'ya gidince trafik tünelin dışında kalıp karadelikte donuyordu. Hesapta IPv6 adresi varsa artık `::/0` da rotalanıyor.
+- **Uç sızdırmazlığı**: bağlanınca WireGuard el sıkışması (rx>0) ve HTTP testi doğrulanıyor; uç yanıt vermezse sıradaki aday deneniyor (162.159.192/193/195, 188.114.96–99; portlar 2408/500/1701/4500). Hiçbiri olmazsa tünel kapatılıp net hata gösteriliyor — böylece tarayıcı yarım bağlantıda bırakılmıyor.
+- **"Tüm uygulamalar" kapsamı**: per-app yakalama sorun çıkarırsa tek anahtarla tüm trafik tünelden geçer.
+- **Tarayıcı listesi genişledi**: Chrome beta/dev/canary, Firefox Nightly (Fenix), Kiwi, UC Browser eklendi; kapsam kartında **algılanan tarayıcı adları** yazıyor.
+- Çalışan uç cihazda saklanıyor; sonraki bağlantı doğrudan onunla kuruluyor.
+- 44 birim testi (IPv6 rota, uç listesi, tüm-uygulama kapsamı testleri eklendi).
+
 ### 0.2.0 — arayüz yenilendi
 - Sistem splash ekranı + kademeli giriş animasyonu, dönen durum halkası, basınca küçülen düğmeler.
 - Edge-to-edge güvenli alan: içerik artık üstten taşmıyor.

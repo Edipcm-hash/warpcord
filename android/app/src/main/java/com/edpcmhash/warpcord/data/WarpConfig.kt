@@ -24,7 +24,7 @@ object WarpConfig {
                 append(account.addressV6)
             }
         }
-        val routes = if (allowedIps.isEmpty()) listOf("0.0.0.0/0") else allowedIps.distinct()
+        val routes = if (allowedIps.isEmpty()) defaultRoutes(account) else allowedIps.distinct()
 
         return buildString {
             appendLine("[Interface]")
@@ -41,6 +41,17 @@ object WarpConfig {
             appendLine("Endpoint = ${account.endpoint()}")
             appendLine("PersistentKeepalive = 25")
         }.trimEnd() + "\n"
+    }
+
+    /**
+     * Both families must be routed. With only 0.0.0.0/0 a browser that gets an
+     * AAAA record sends IPv6 packets outside the tunnel, where the ISP drops
+     * them - the page then hangs although IPv4 traffic works.
+     */
+    fun defaultRoutes(account: WarpAccount): List<String> {
+        val routes = mutableListOf("0.0.0.0/0")
+        if (account.addressV6.isNotEmpty()) routes.add("::/0")
+        return routes
     }
 
     /** True when the text looks like something the tunnel library will accept. */

@@ -55,6 +55,24 @@ class TunnelScopeTest {
     }
 
     @Test
+    fun allAppsModeSendsNoIncludedListSoEverythingIsCaptured() {
+        val installed = setOf(TunnelScope.DISCORD, "com.android.chrome", "org.mozilla.firefox")
+        val resolution = TunnelScope.resolve(installed, includeDiscord = true, includeBrowsers = true, includeAll = true)
+
+        assertTrue(resolution.allApps)
+        assertTrue("empty list means no IncludedApplications key", resolution.included.isEmpty())
+        assertNull(resolution.problem)
+        assertEquals("tüm uygulamalar", TunnelScope.describe(resolution))
+        assertEquals(2, resolution.browsers.size)
+    }
+
+    @Test
+    fun allAppsModeWorksWithoutAnySelectedApp() {
+        val resolution = TunnelScope.resolve(emptySet(), false, false, includeAll = true)
+        assertTrue(resolution.allApps)
+        assertNull(resolution.problem)
+    }
+    @Test
     fun describeMentionsWhatIsCaptured() {
         val installed = setOf(TunnelScope.DISCORD, "com.android.chrome")
         val resolution = TunnelScope.resolve(installed, includeDiscord = true, includeBrowsers = true)

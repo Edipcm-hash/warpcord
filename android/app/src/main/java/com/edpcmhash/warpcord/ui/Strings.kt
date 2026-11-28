@@ -54,7 +54,10 @@ object Strings {
         "missingShort" to "kurulu değil",
         "none" to "yok",
         "scopeHint" to "Yalnızca seçilen uygulamalar tünelden çıkar; gerisi doğrudan gider.",
-        "browserFallback" to "Discord uygulaması bulunamadı: web sürümü (discord.com) için tarayıcılar tünelleniyor.",        "ready" to "Hazır",
+        "browserFallback" to "Discord uygulaması bulunamadı: web sürümü (discord.com) için tarayıcılar tünelleniyor.",
+        "allApps" to "Tüm uygulamalar",
+        "allAppsHint" to "Kapsam sorun çıkarırsa tüm trafiği tünelden geçir (VPN gibi).",
+        "detected" to "Algılanan",        "ready" to "Hazır",
     )
 
     private val en = mapOf(
@@ -98,7 +101,10 @@ object Strings {
         "missingShort" to "not installed",
         "none" to "none",
         "scopeHint" to "Only the selected apps leave through the tunnel; everything else goes direct.",
-        "browserFallback" to "No Discord app found: browsers are tunnelled so the web client (discord.com) works.",        "ready" to "Ready",
+        "browserFallback" to "No Discord app found: browsers are tunnelled so the web client (discord.com) works.",
+        "allApps" to "All apps",
+        "allAppsHint" to "If per-app scope misbehaves, tunnel everything (like a VPN).",
+        "detected" to "Detected",        "ready" to "Ready",
     )
 
     fun language(context: Context?): String {

@@ -211,6 +211,24 @@ class WarpConfigTest {
     }
 
     @Test
+    fun routesIncludeIpv6WhenTheAccountHasOne() {
+        val withV6 = account().copy(
+            addressV6 = "2606:4700:110:8f4c::1/128"
+        )
+        val routes = WarpConfig.defaultRoutes(withV6)
+        assertTrue(routes.contains("0.0.0.0/0"))
+        assertTrue("an IPv6 route is required, otherwise browsers hang", routes.contains("::/0"))
+
+        val text = WarpConfig.build(withV6, routes, includedApplications = listOf("com.android.chrome"))
+        assertTrue(text.contains("AllowedIPs = 0.0.0.0/0, ::/0"))
+    }
+
+    @Test
+    fun routesStayV4OnlyWithoutAnIpv6Address() {
+        val routes = WarpConfig.defaultRoutes(account())
+        assertEquals(listOf("0.0.0.0/0"), routes)
+    }
+    @Test
     fun ipv6EndpointIsBracketed() {
         val v6 = account().copy(endpointHost = "2606:4700::1")
         assertTrue(WarpConfig.build(v6, listOf("0.0.0.0/0")).contains("Endpoint = [2606:4700::1]:2408"))

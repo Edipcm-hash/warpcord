@@ -33,7 +33,7 @@ class UiScreenshotTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private fun logs(): List<LogLine> = listOf(
-        LogLine("19:10:02", LogKind.HEADER, "WarpCord 6.1.0"),
+        LogLine("19:10:02", LogKind.HEADER, "WarpCord 6.2.0"),
         LogLine("19:10:02", LogKind.OK, "kayıtlı cihaz: 172.16.0.2"),
         LogLine("19:10:03", LogKind.INFO, "motor: 0.0.20230706"),
         LogLine("19:10:04", LogKind.STEP, "WARP cihazı kaydediliyor…"),
@@ -53,7 +53,7 @@ class UiScreenshotTest {
                     onToggle = {},
                     onRepair = {},
                     onCheckUpdate = {},
-                    onScopeChange = { _, _ -> },
+                    onScopeChange = { _, _, _ -> },
                     onClearLogs = {},
                     onCopyLogs = {},
                     onOpenUrl = {}

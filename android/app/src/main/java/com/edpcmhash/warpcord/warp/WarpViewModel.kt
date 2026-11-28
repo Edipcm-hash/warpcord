@@ -9,6 +9,7 @@ import com.edpcmhash.warpcord.data.Registration
 import com.edpcmhash.warpcord.data.TunnelScope
 import com.edpcmhash.warpcord.data.WarpAccount
 import com.edpcmhash.warpcord.data.WarpConfig
+import com.edpcmhash.warpcord.data.WarpEndpoints
 import com.edpcmhash.warpcord.log.AppLog
 import com.edpcmhash.warpcord.net.Prober
 import com.edpcmhash.warpcord.net.ReleaseInfo
@@ -34,8 +35,10 @@ data class WarpState(
     val connectedAt: Long = 0L,
     val discordInstalled: Boolean = false,
     val browsersInstalled: Int = 0,
+    val browserNames: List<String> = emptyList(),
     val includeDiscord: Boolean = true,
     val includeBrowsers: Boolean = false,
+    val includeAll: Boolean = false,
     val scopeSummary: String = "",
     val update: ReleaseInfo? = null,
     val updateNewer: Boolean = false,
@@ -47,8 +50,8 @@ data class WarpState(
 
 /**
  * Owns the tunnel lifecycle: register a WARP device if needed, resolve which
- * apps to capture (Discord, browsers, or both), start/stop the GoBackend and
- * poll statistics.
+ * apps to capture, pick a WARP endpoint that actually passes traffic, and keep
+ * statistics flowing to the UI.
  */
 class WarpViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -61,11 +64,11 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
     private var monitor: Job? = null
 
     init {
-        // First run on a phone without Discord: default to browsers so the web
-        // client (discord.com) is reachable, which is the only option in TR.
         if (!store.scopeInitialised) {
-            store.includeDiscord = true
-            store.includeBrowsers = !isInstalled(TunnelScope.DISCORD)
+            val discordPresent = isInstalled(TunnelScope.DISCORD)
+            store.includeDiscord = discordPresent
+            store.includeBrowsers = !discordPresent
+            store.includeAll = false
             store.scopeInitialised = true
         }
 
@@ -78,14 +81,14 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
                 connectedAt = store.connectedAt,
                 engineVersion = tunnel.version(),
                 includeDiscord = store.includeDiscord,
-                includeBrowsers = store.includeBrowsers
+                includeBrowsers = store.includeBrowsers,
+                includeAll = store.includeAll
             )
         }
         refreshScope()
         AppLog.header("WarpCord ${BuildConfig.VERSION_NAME}")
         AppLog.info("motor: ${tunnel.version()}")
         if (account == null) AppLog.info("henüz cihaz kaydı yok") else AppLog.ok("kayıtlı cihaz: ${account.addressV4}")
-        // If the process was recreated while the tunnel is still up, reflect that.
         if (tunnel.state() == Tunnel.State.UP) {
             _state.update { it.copy(phase = Phase.CONNECTED, connectedAt = store.connectedAt) }
             startMonitor()
@@ -96,13 +99,15 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshScope() {
         val installed = installedPackages()
-        val resolution = TunnelScope.resolve(installed, store.includeDiscord, store.includeBrowsers)
+        val resolution = TunnelScope.resolve(installed, store.includeDiscord, store.includeBrowsers, store.includeAll)
         _state.update {
             it.copy(
                 discordInstalled = installed.contains(TunnelScope.DISCORD),
                 browsersInstalled = resolution.browsers.size,
+                browserNames = resolution.browsers.mapNotNull { label(it) },
                 includeDiscord = store.includeDiscord,
                 includeBrowsers = store.includeBrowsers,
+                includeAll = store.includeAll,
                 scopeSummary = TunnelScope.describe(resolution),
                 engineVersion = tunnel.version(),
                 hasAccount = store.account() != null
@@ -110,9 +115,10 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun setScope(includeDiscord: Boolean, includeBrowsers: Boolean) {
+    fun setScope(includeDiscord: Boolean, includeBrowsers: Boolean, includeAll: Boolean) {
         store.includeDiscord = includeDiscord
         store.includeBrowsers = includeBrowsers
+        store.includeAll = includeAll
         store.scopeInitialised = true
         refreshScope()
         AppLog.info("kapsam: ${_state.value.scopeSummary}")
@@ -128,16 +134,16 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
     fun connect() {
         if (_state.value.phase == Phase.CONNECTING || _state.value.phase == Phase.CONNECTED) return
         viewModelScope.launch {
-            val resolution = TunnelScope.resolve(installedPackages(), store.includeDiscord, store.includeBrowsers)
+            val resolution = TunnelScope.resolve(
+                installedPackages(), store.includeDiscord, store.includeBrowsers, store.includeAll
+            )
             when (resolution.problem) {
                 TunnelScope.Problem.NOTHING_SELECTED -> {
-                    AppLog.error("kapsam seçilmedi")
-                    _state.update { it.copy(phase = Phase.ERROR, error = "kapsam seçilmedi") }
+                    fail("kapsam seçilmedi")
                     return@launch
                 }
                 TunnelScope.Problem.NOTHING_INSTALLED -> {
-                    AppLog.error("seçilen uygulamalar kurulu değil")
-                    _state.update { it.copy(phase = Phase.ERROR, error = "seçilen uygulamalar kurulu değil") }
+                    fail("seçilen uygulamalar kurulu değil")
                     return@launch
                 }
                 null -> Unit
@@ -147,39 +153,74 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
             AppLog.header("Bağlanıyor")
             AppLog.info("kapsam: ${TunnelScope.describe(resolution)}")
 
-            val account = store.account() ?: register()
-            if (account == null) {
-                failError(AppLogState.REGISTER_FAILED)
+            val account = store.account() ?: register() ?: run {
+                fail("Kayıt başarısız")
                 return@launch
             }
 
-            val config = WarpConfig.build(
-                account = account,
-                allowedIps = listOf("0.0.0.0/0"),
-                includedApplications = resolution.included
-            )
-            if (!WarpConfig.looksValid(config)) {
-                AppLog.error("yapılandırma geçersiz")
-                failError(AppLogState.TUNNEL_FAILED)
-                return@launch
-            }
-            AppLog.info("yapılandırma hazır (${account.endpoint()})")
+            val routes = WarpConfig.defaultRoutes(account)
+            val candidates = WarpEndpoints.candidates(account)
+            AppLog.info("rotalar: ${routes.joinToString(", ")}")
+            var lastError = "hiçbir uç yanıt vermedi"
 
-            tunnel.up(config)
-                .onSuccess {
-                    store.connectedAt = System.currentTimeMillis()
-                    _state.update {
-                        it.copy(
-                            phase = Phase.CONNECTED,
-                            endpoint = account.endpoint(),
-                            connectedAt = store.connectedAt,
-                            hasAccount = true,
-                            error = null
-                        )
-                    }
-                    startMonitor()
+            for (candidate in candidates) {
+                val attempt = account.copy(endpointHost = candidate.host, endpointPort = candidate.port)
+                val config = WarpConfig.build(
+                    account = attempt,
+                    allowedIps = routes,
+                    includedApplications = resolution.included
+                )
+                if (!WarpConfig.looksValid(config)) {
+                    lastError = "yapılandırma geçersiz"
+                    continue
                 }
-                .onFailure { failError(AppLogState.TUNNEL_FAILED) }
+
+                AppLog.step("uç deneniyor: ${candidate.host}:${candidate.port}")
+                _state.update { it.copy(endpoint = attempt.endpoint()) }
+
+                val started = tunnel.up(config)
+                if (started.isFailure) {
+                    lastError = started.exceptionOrNull()?.message ?: "tünel açılamadı"
+                    continue
+                }
+
+                if (!awaitHandshake(6_000)) {
+                    AppLog.warn("el sıkışma yok: ${candidate.host}:${candidate.port}")
+                    tunnel.down()
+                    lastError = "el sıkışma yok"
+                    continue
+                }
+
+                val latency = Prober.latency()
+                if (latency <= 0) {
+                    AppLog.warn("tünel açıldı ama trafik geçmiyor: ${candidate.host}:${candidate.port}")
+                    tunnel.down()
+                    lastError = "tünel açıldı ama trafik geçmiyor"
+                    continue
+                }
+
+                // Remember the endpoint that worked so the next connect is fast.
+                store.saveAccount(attempt)
+                store.connectedAt = System.currentTimeMillis()
+                store.lastLatency = latency
+                AppLog.ok("bağlı: ${attempt.endpoint()} (${latency} ms)")
+                _state.update {
+                    it.copy(
+                        phase = Phase.CONNECTED,
+                        endpoint = attempt.endpoint(),
+                        connectedAt = store.connectedAt,
+                        latencyMs = latency,
+                        hasAccount = true,
+                        error = null
+                    )
+                }
+                startMonitor()
+                return@launch
+            }
+
+            tunnel.down()
+            AppLog.error("bağlantı kurulamadı: $lastError")
+            fail("Hiçbir WARP ucu yanıt vermedi ($lastError). Onar ile yeniden dene.")
         }
     }
 
@@ -237,12 +278,20 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun failError(reason: AppLogState) {
-        val text = when (reason) {
-            AppLogState.REGISTER_FAILED -> "Kayıt başarısız"
-            AppLogState.TUNNEL_FAILED -> "Tünel açılamadı"
-        }
+    private fun fail(text: String) {
         _state.update { it.copy(phase = Phase.ERROR, error = text) }
+        AppLog.error(text)
+    }
+
+    /** A WireGuard handshake shows up as received bytes; without it nothing works. */
+    private suspend fun awaitHandshake(timeoutMs: Long): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val stats = tunnel.statistics()
+            if (stats != null && stats.totalRx() > 0) return true
+            delay(300)
+        }
+        return false
     }
 
     private fun startMonitor() {
@@ -277,12 +326,18 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
         return wanted.filter { isInstalled(it) }.toSet()
     }
 
+    private fun label(packageName: String): String? = try {
+        val manager = getApplication<Application>().packageManager
+        val info = manager.getApplicationInfo(packageName, 0)
+        manager.getApplicationLabel(info).toString()
+    } catch (_: Exception) {
+        null
+    }
+
     private fun isInstalled(packageName: String): Boolean = try {
         getApplication<Application>().packageManager.getPackageInfo(packageName, 0)
         true
     } catch (_: Exception) {
         false
     }
-
-    private enum class AppLogState { REGISTER_FAILED, TUNNEL_FAILED }
 }
