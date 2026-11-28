@@ -67,12 +67,17 @@ class Registration(
                         AppLog.warn("kayıt reddedildi: HTTP ${response.code}")
                         return@use
                     }
-                    val account = WarpAccount.fromRegistration(JSONObject(text), privateKey)
+                    val payload = JSONObject(text)
+                    val account = WarpAccount.fromRegistration(payload, privateKey)
                     if (account == null) {
                         lastError = "cevap beklenen biçimde değil"
                         AppLog.warn("kayıt cevabı çözümlenemedi")
                         return@use
                     }
+                    // A fresh WARP device is registered with warp_enabled=false;
+                    // without this PATCH the handshake is answered but no data
+                    // is forwarded.
+                    enable(account.deviceId, payload.optString("token"))
                     AppLog.ok("WARP cihazı kaydedildi (${account.addressV4})")
                     return@withContext Result.Success(account)
                 }
@@ -84,6 +89,36 @@ class Registration(
         Result.Failure(lastError)
     }
 
+/** Turns the WARP tunnel on for this device (`PATCH /reg/{id}` + bearer). */
+    private fun enable(deviceId: String, token: String) {
+        if (deviceId.isEmpty() || token.isEmpty()) {
+            AppLog.warn("etkinleştirme atlandı: token/cihaz yok")
+            return
+        }
+        for (version in listOf("v0a2158", "v0a5641")) {
+            try {
+                val request = Request.Builder()
+                    .url("https://api.cloudflareclient.com/$version/reg/$deviceId")
+                    .header("User-Agent", "okhttp/3.12.1")
+                    .header("CF-Client-Version", "a-6.30-3106")
+                    .header("Accept", "application/json")
+                    .header("Authorization", "Bearer $token")
+                    .patch(JSONObject().put("warp_enabled", true).toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    val body = response.body?.string().orEmpty()
+                    if (response.isSuccessful) {
+                        val enabled = runCatching { JSONObject(body).optBoolean("warp_enabled", false) }.getOrDefault(false)
+                        AppLog.ok("WARP etkinleştirildi (warp_enabled=$enabled)")
+                        return
+                    }
+                    AppLog.warn("etkinleştirme HTTP ${response.code}")
+                }
+            } catch (ex: Exception) {
+                AppLog.warn("etkinleştirme hatası: ${ex.message ?: ex.javaClass.simpleName}")
+            }
+        }
+    }
     private fun tos(): String {
         val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
         format.timeZone = TimeZone.getTimeZone("UTC")

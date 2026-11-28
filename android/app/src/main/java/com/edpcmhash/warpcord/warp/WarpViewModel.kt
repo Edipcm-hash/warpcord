@@ -162,8 +162,11 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
             val candidates = WarpEndpoints.candidates(account)
             AppLog.info("rotalar: ${routes.joinToString(", ")}")
             var lastError = "hiçbir uç yanıt vermedi"
+            var handshakeSeen = false
+            var lastUpError: String? = null
+            var sameUpError = 0
 
-            for (candidate in candidates) {
+            for (candidate in candidates.take(6)) {
                 val attempt = account.copy(endpointHost = candidate.host, endpointPort = candidate.port)
                 val config = WarpConfig.build(
                     account = attempt,
@@ -180,7 +183,14 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
 
                 val started = tunnel.up(config)
                 if (started.isFailure) {
-                    lastError = started.exceptionOrNull()?.message ?: "tünel açılamadı"
+                    val error = started.exceptionOrNull()
+                    val detail = "${error?.javaClass?.simpleName ?: "hata"}: ${error?.message ?: "bilinmeyen"}"
+                    AppLog.error("tünel açılamadı → $detail")
+                    if (detail == lastUpError) sameUpError++ else { lastUpError = detail; sameUpError = 1 }
+                    lastError = detail
+                    // A repeatable start error is not endpoint related (config or
+                    // permission); stop burning time on other addresses.
+                    if (sameUpError >= 2) break
                     continue
                 }
 
@@ -191,11 +201,12 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
                     continue
                 }
 
+                handshakeSeen = true
                 val latency = Prober.latency()
                 if (latency <= 0) {
-                    AppLog.warn("tünel açıldı ama trafik geçmiyor: ${candidate.host}:${candidate.port}")
+                    AppLog.warn("el sıkışma var ama trafik geçmiyor: ${candidate.host}:${candidate.port}")
                     tunnel.down()
-                    lastError = "tünel açıldı ama trafik geçmiyor"
+                    lastError = "el sıkışma var, trafik geçmiyor"
                     continue
                 }
 
@@ -219,8 +230,13 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             tunnel.down()
-            AppLog.error("bağlantı kurulamadı: $lastError")
-            fail("Hiçbir WARP ucu yanıt vermedi ($lastError). Onar ile yeniden dene.")
+            val reason = if (handshakeSeen) {
+                "uç el sıkıştı ama trafik geçmedi (WARP cihazı etkin değil ya da tünel motoru reserved alanını gönderemiyor)"
+            } else {
+                lastError
+            }
+            AppLog.error("bağlantı kurulamadı: $reason")
+            fail("Bağlantı kurulamadı: $reason")
         }
     }
 

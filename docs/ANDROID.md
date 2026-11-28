@@ -8,6 +8,31 @@ Google Play **yok**; APK olarak elle kurulur.
 - Yönetici hakkı, TUN sürücüsü, SYSTEM görevi yok.
 - Ses (UDP) da tünelden geçer (Windows DPI modunda doğrudan gidiyordu).
 
+## ⚠️ Durum: tünel şu an WARP trafiği taşımıyor (motor sınırı)
+
+0.3.0'a kadar "hiçbir uç yanıt vermedi" hatası alınıyordu. Bu makinede yapılan ölçümler kesin nedeni gösterdi:
+
+| Deney | Sonuç |
+|---|---|
+| Yeni hesap, **etkinleştirilmemiş** (`warp_enabled=false`) | Hiçbir uçta el sıkışma yok |
+| Aynı hesap, `PATCH /reg/{id}` + Bearer ile **etkinleştirildikten** sonra | El sıkışma **tamam**, tünelden HTTP **200** |
+| Etkin hesap, **`reserved` alanı olmadan** | El sıkışma tamam ama **trafik geçmiyor** (HTTP 000) |
+
+Yani iki gerçek var:
+1. Kayıttan sonra cihaz **etkinleştirilmeli** (`warp_enabled=true`) — 0.4.0'da eklendi.
+2. WARP, WireGuard el sıkışmasında **`reserved` (client_id'nin ilk 3 baytı)** alanını istiyor. Masaüstü sürümü sing-box kullandığı için bunu gönderiyor.
+
+Android'de kullandığımız `com.wireguard.android:tunnel` kütüphanesi **vanilla wireguard-go**'dur ve `reserved` desteklemez
+(AAR'da ne Java ne JNI/UAPI tarafında "reserved" yok; JNI yüzeyi: `wgTurnOn/wgTurnOff/wgGetConfig/...`).
+Bu yüzden bu motorla Android'de WARP **çalıştırılamaz**.
+
+### Çözüm seçenekleri
+1. **sing-box libbox'a geçiş** (SFA'nın çekirdeği): `reserved` destekli, per-app kuralları da var. AAR yayınlanmıyor;
+   Go + gomobile ile kaynaktan derlenmesi gerekiyor (`gomobile bind ./experimental/libbox`), ardından tünel katmanının
+   `Libbox` API'sine taşınması (VpnService, PlatformInterface, config JSON). Doğru çözüm ama ciddi iş ve cihazda test şart.
+2. **Windows sürümünde kalma**: Android tarafını "tanılama/arayüz" olarak bırakmak.
+
+Bu bölüm, seçenek 1 uygulanana kadar geçerlidir.
 ## Kurulum
 1. GitHub Releases'ten `WarpCord-android.apk` indir (etiketli sürümlerde CI ekler).
 2. Telefonda "bilinmeyen kaynaklara izin ver" → kur.
