@@ -52,6 +52,7 @@ object Strings {
         "browsers" to "Tarayıcılar",
         "installedShort" to "kurulu",
         "missingShort" to "kurulu değil",
+        "none" to "yok",
         "scopeHint" to "Yalnızca seçilen uygulamalar tünelden çıkar; gerisi doğrudan gider.",
         "browserFallback" to "Discord uygulaması bulunamadı: web sürümü (discord.com) için tarayıcılar tünelleniyor.",        "ready" to "Hazır",
     )
@@ -95,6 +96,7 @@ object Strings {
         "browsers" to "Browsers",
         "installedShort" to "installed",
         "missingShort" to "not installed",
+        "none" to "none",
         "scopeHint" to "Only the selected apps leave through the tunnel; everything else goes direct.",
         "browserFallback" to "No Discord app found: browsers are tunnelled so the web client (discord.com) works.",        "ready" to "Ready",
     )

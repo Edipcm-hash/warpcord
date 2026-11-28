@@ -25,8 +25,8 @@ android {
         applicationId = "com.edpcmhash.warpcord"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "6.0.1"
+        versionCode = 3
+        versionName = "6.1.0"
         ndk {
             // Phones are ARM; shipping x86 libs would double the APK for nothing.
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -88,6 +88,7 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -115,4 +116,12 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+    // Robolectric + Compose test render the real UI on the JVM, so screenshots
+    // and layout can be checked without a device.
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core-ktx:1.6.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    testImplementation("androidx.core:core-splashscreen:1.0.1")
+    implementation("androidx.core:core-splashscreen:1.0.1")
 }

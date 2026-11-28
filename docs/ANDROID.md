@@ -34,6 +34,12 @@ Tünel, `IncludedApplications` ile **yalnızca seçilen** uygulamaları yakalar;
 
 Discord uygulaması yoksa ve tarayıcı seçiliyse uygulama bağlanmaya izin verir; TR'de Play'de Discord olmadığı için bu yol önemli.
 
+### 0.2.0 — arayüz yenilendi
+- Sistem splash ekranı + kademeli giriş animasyonu, dönen durum halkası, basınca küçülen düğmeler.
+- Edge-to-edge güvenli alan: içerik artık üstten taşmıyor.
+- Canlı durum tek kartta satır satır; kapsam anahtarları kompakt; günlük paneli sabit yükseklikte.
+- `UiScreenshotTest` ile üç durumun görüntüsü depoda (`docs/android-*.png`).
+
 ### 0.1.1 düzeltmeleri
 - **"Discord kurulu değil" hatası**: Android 11+ paket görünürlüğü kuralı. Manifest'e `com.discord` ve tarayıcı paketleri için `<queries>` eklendi; artık kurulu uygulamalar doğru algılanıyor.
 - Kapsam kartı: Discord / Tarayıcılar seçimi, kurulu sayısı ve özet; seçim kalıcı.
@@ -45,6 +51,19 @@ Discord uygulaması yoksa ve tarayıcı seçiliyse uygulama bağlanmaya izin ver
 - Play dışı dağıtım: ilk kurulumda "bilinmeyen kaynak" izni gerekir.
 - Emülatörde x86_64 desteği yok (APK yalnızca `arm64-v8a`, `armeabi-v7a`).
 
+## Arayüz
+
+| Bağlı değil | Bağlı | Sorun |
+|---|---|---|
+| ![Boşta](android-idle.png) | ![Bağlı](android-connected.png) | ![Sorun](android-problem.png) |
+
+- **Açılış**: sistem splash ekranı (logo + 700 ms solma) → ardından içerik sırayla belirir (başlık, halka, düğmeler, kapsam, durum, günlük) ve arka plandaki renk lekeleri yavaşça kayar.
+- **Halka**: bağlıyken dönen gradyan yay; bağlanırken nabız atışı; sorun durumunda kırmızı-amber.
+- **Güvenli alan**: edge-to-edge açık; tüm içerik `WindowInsets.safeDrawing` ile durum çubuğu/çentik/navigasyon çubuğunun altında kalmıyor (bu, üstten taşmayı düzelten değişiklik).
+- **Kapsam**: iki kompakt anahtar (Discord / Tarayıcılar); kurulu olmayan uygulama "yok" olarak soluk gösterilir.
+- **Canlı durum**: uç, gecikme, trafik, süre tek kartta satır satır (değerler kısalmıyor).
+- **Günlük**: renk kodlu, kopyala/sil; arayüzden bağımsız 400 satırlık tampon.
+- Ekran görüntüleri JVM'de Robolectric + Compose test ile üretilir (`UiScreenshotTest`), telefona gerek yok.
 ## Derleme
 ```bash
 cd android
