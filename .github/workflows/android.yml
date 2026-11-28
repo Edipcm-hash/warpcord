@@ -27,10 +27,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
-      - name: SDK paketleri
-        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+      # The ubuntu runner already ships an Android SDK; installing packages with
+      # setup-android@v3 fails on current images ("Failed to find package tools").
+      - name: SDK bilgisi
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
+          ls "$ANDROID_HOME/build-tools" || true
 
       - name: Birim testleri
         working-directory: android
