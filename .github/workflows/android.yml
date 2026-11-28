@@ -1,0 +1,76 @@
+name: android
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  pull_request:
+    paths:
+      - 'android/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: SDK paketleri
+        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Birim testleri
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest --console=plain --no-daemon
+
+      - name: APK derle
+        working-directory: android
+        env:
+          KEYSTORE_B64: ${{ secrets.WARPCORD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.WARPCORD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.WARPCORD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.WARPCORD_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "imzali release derleniyor"
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/warpcord.jks"
+            export WARPCORD_KEYSTORE="$RUNNER_TEMP/warpcord.jks"
+            export WARPCORD_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD"
+            export WARPCORD_KEY_ALIAS="${KEY_ALIAS:-warpcord}"
+            export WARPCORD_KEY_PASSWORD="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            ./gradlew :app:assembleRelease --console=plain --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk ../WarpCord-android.apk
+          else
+            echo "keystore yok: debug imzali APK"
+            ./gradlew :app:assembleDebug --console=plain --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../WarpCord-android.apk
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WarpCord-android
+          path: WarpCord-android.apk
+          if-no-files-found: error
+
+      - name: Release'e ekle (etiket)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "$tag" --generate-notes
+          gh release upload "$tag" WarpCord-android.apk --clobber

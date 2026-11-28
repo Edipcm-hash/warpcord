@@ -8,3 +8,10 @@
 *.exe binary
 *.ico binary
 *.png binary
+android/gradlew text eol=lf
+android/gradlew.bat text eol=crlf
+android/**/*.kts text eol=lf
+android/**/*.kt text eol=lf
+android/**/*.xml text eol=lf
+android/**/*.jar binary
+*.apk binary

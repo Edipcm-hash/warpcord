@@ -1,0 +1,59 @@
+# WarpCord Android (deneysel, v0.1)
+
+Windows sürümünün Android karşılığı: **yalnızca Discord trafiğini** ücretsiz WARP tünelinden geçirir, gerisi doğrudan çıkar.
+Google Play **yok**; APK olarak elle kurulur.
+
+## Neden Android'de daha kolay
+- `VpnService` + `IncludedApplications` ile **uygulama bazlı tünel** işletim sisteminin garantisi (Windows'taki süreç kurallarına gerek yok).
+- Yönetici hakkı, TUN sürücüsü, SYSTEM görevi yok.
+- Ses (UDP) da tünelden geçer (Windows DPI modunda doğrudan gidiyordu).
+
+## Kurulum
+1. GitHub Releases'ten `WarpCord-android.apk` indir (etiketli sürümlerde CI ekler).
+2. Telefonda "bilinmeyen kaynaklara izin ver" → kur.
+3. Aç → **Bağlan** → Android'in VPN izni penceresini onayla.
+4. Discord kurulu olmalı; tünel açılınca Discord'u yeniden başlat.
+
+Yükseltme: aynı imzayla yeni APK'yı üzerine kur (ayarlar/kayıt korunur).
+
+## Ne var
+- Ücretsiz WARP cihaz kaydı (masaüstüyle aynı API/akış), cihaz `SharedPreferences`'ta saklanır ve yeniden kullanılır.
+- WireGuard tüneli (`com.wireguard.android:tunnel`), `IncludedApplications = com.discord, com.edpcmhash.warpcord`.
+- Canlı durum: uç, Discord gecikmesi, ↑/↓ trafik, süre; renkli halka ve kartlar.
+- Günlük paneli (renk kodlu, kopyala/sil), "Onar" (kaydı sıfırla + yeniden bağlan), güncelleme denetimi (GitHub Releases).
+- TR/EN arayüz (sistem diline göre).
+
+## Sınırlar (dürüst liste)
+- Yalnızca **WARP** modu var; Windows'taki DPI (TLS parçalama) modu port edilmedi.
+- Proxy yok: IP gizlenmez, yalnızca Discord akışı WARP'tan çıkar.
+- Uygulama içi otomatik güncelleme yok; yeni APK'yı indirip kurman gerekir.
+- Play dışı dağıtım: ilk kurulumda "bilinmeyen kaynak" izni gerekir.
+- Emülatörde x86_64 desteği yok (APK yalnızca `arm64-v8a`, `armeabi-v7a`).
+
+## Derleme
+```bash
+cd android
+./gradlew :app:testDebugUnitTest     # 25 birim testi
+./gradlew :app:assembleDebug         # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assembleRelease       # R8 ile küçültülmüş, ~6.4 MB
+```
+Gereksinimler: JDK 17+, Android SDK (platform 35, build-tools 35). `ANDROID_HOME` yeterlidir.
+
+İmzalı sürüm için (CI'da secret olarak):
+```
+WARPCORD_KEYSTORE_BASE64, WARPCORD_KEYSTORE_PASSWORD, WARPCORD_KEY_ALIAS, WARPCORD_KEY_PASSWORD
+```
+Keystore yoksa **debug anahtarıyla** imzalanır (elle kurulum için sorun değil, ama her makinede farklı anahtar olur).
+
+CI: `.github/workflows/android.yml` — birim testleri → APK → artifact; etikette release'e `WarpCord-android.apk` ekler.
+
+## Mimari
+| Dosya | İş |
+|---|---|
+| `data/WarpAccount.kt` | Kayıt cevabını hesaba çevirir; port/CIDR normalizasyonu (canlı API `host:port`, `v4:0`, CIDR'siz adres döndürüyor) |
+| `data/Registration.kt` | Cloudflare `/reg` çağrısı (masaüstüyle aynı gövde/başlıklar, 3 uç sürümü) |
+| `data/WarpConfig.kt` | wg-quick metni + `IncludedApplications`; `looksValid` doğrulaması |
+| `tunnel/TunnelController.kt` | `GoBackend` sarmalayıcı: up/down, istatistik, sürüm |
+| `net/Prober.kt` | Discord gecikmesi, DoH çözümleme, GitHub sürüm denetimi |
+| `warp/WarpViewModel.kt` | Durum makinesi: kayıt → yapılandırma → tünel → izleme |
+| `ui/*` | Compose arayüz (koyu gradyan, camgöbeği/mor vurgular), TR/EN tablo |

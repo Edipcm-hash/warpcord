@@ -1,0 +1,104 @@
+package com.edpcmhash.warpcord.ui
+
+import android.content.Context
+import java.util.Locale
+
+/**
+ * Tiny TR/EN table. The desktop client uses Turkish source strings as keys; here
+ * a small key map keeps the same habit while staying testable (both maps must
+ * have the same keys, see StringsTest).
+ */
+object Strings {
+
+    const val TR = "tr"
+    const val EN = "en"
+
+    private val tr = mapOf(
+        "tagline" to "Discord'a özel split tunnel",
+        "idle" to "BAĞLI DEĞİL",
+        "connecting" to "BAĞLANIYOR",
+        "connected" to "BAĞLI",
+        "disconnecting" to "KAPATILIYOR",
+        "error" to "SORUN VAR",
+        "connect" to "Bağlan",
+        "disconnect" to "Bağlantıyı kes",
+        "repair" to "Onar",
+        "endpoint" to "Uç",
+        "latency" to "Discord gecikmesi",
+        "traffic" to "Trafik",
+        "uptime" to "Süre",
+        "logs" to "Günlük",
+        "copy" to "Kopyala",
+        "clear" to "Sil",
+        "checkUpdate" to "Güncelleme",
+        "about" to "Hakkında",
+        "discordMissing" to "Discord kurulu değil: tünel açılır ama yakalayacak uygulama bulunmaz.",
+        "discordRequired" to "Discord kurulu değil. Önce Discord'u kur, sonra bağlan.",
+        "updateAvailable" to "Yeni sürüm var",
+        "upToDate" to "Güncel",
+        "updateOpen" to "Sayfayı aç",
+        "aboutText" to "Discord trafiğini ücretsiz WARP tünelinden geçirir; diğer uygulamalar doğrudan çıkar. Sunucu yok, hesap yok, telemetri yok.",
+        "version" to "Sürüm",
+        "engine" to "Motor",
+        "noAccount" to "Henüz cihaz kaydı yok",
+        "clearLogsConfirm" to "Günlük temizlensin mi?",
+        "copied" to "Kopyalandı",
+        "vpnPermission" to "VPN izni verilmedi",
+        "registerFailed" to "Kayıt başarısız",
+        "tunnelFailed" to "Tünel açılamadı",
+        "connectingLog" to "WARP cihazı kaydediliyor…",
+        "ready" to "Hazır",
+    )
+
+    private val en = mapOf(
+        "tagline" to "Discord-only split tunnel",
+        "idle" to "NOT CONNECTED",
+        "connecting" to "CONNECTING",
+        "connected" to "CONNECTED",
+        "disconnecting" to "DISCONNECTING",
+        "error" to "PROBLEM",
+        "connect" to "Connect",
+        "disconnect" to "Disconnect",
+        "repair" to "Repair",
+        "endpoint" to "Endpoint",
+        "latency" to "Discord latency",
+        "traffic" to "Traffic",
+        "uptime" to "Uptime",
+        "logs" to "Log",
+        "copy" to "Copy",
+        "clear" to "Clear",
+        "checkUpdate" to "Update",
+        "about" to "About",
+        "discordMissing" to "Discord is not installed: the tunnel starts but has no app to capture.",
+        "discordRequired" to "Discord is not installed. Install it first, then connect.",
+        "updateAvailable" to "New version available",
+        "upToDate" to "Up to date",
+        "updateOpen" to "Open page",
+        "aboutText" to "Routes Discord traffic through a free WARP tunnel; everything else goes direct. No server, no account, no telemetry.",
+        "version" to "Version",
+        "engine" to "Engine",
+        "noAccount" to "No device registration yet",
+        "clearLogsConfirm" to "Clear the log?",
+        "copied" to "Copied",
+        "vpnPermission" to "VPN permission was not granted",
+        "registerFailed" to "Registration failed",
+        "tunnelFailed" to "Could not start the tunnel",
+        "connectingLog" to "Registering a WARP device…",
+        "ready" to "Ready",
+    )
+
+    fun language(context: Context?): String {
+        val code = context?.resources?.configuration?.locale?.language
+            ?: Locale.getDefault().language
+        return if (code.equals("tr", ignoreCase = true)) TR else EN
+    }
+
+    fun get(language: String, key: String): String {
+        val table = if (language == TR) tr else en
+        return table[key] ?: key
+    }
+
+    fun keys(): Set<String> = tr.keys
+
+    fun values(language: String): Map<String, String> = if (language == TR) tr else en
+}

@@ -1,0 +1,48 @@
+package com.edpcmhash.warpcord.data
+
+import android.content.Context
+import com.edpcmhash.warpcord.log.AppLog
+import org.json.JSONObject
+
+/** Persists the registered device and the small amount of UI state we keep. */
+class AccountStore(context: Context) {
+
+    private val prefs = context.applicationContext.getSharedPreferences("warpcord", Context.MODE_PRIVATE)
+
+    fun account(): WarpAccount? {
+        val raw = prefs.getString(KEY_ACCOUNT, null) ?: return null
+        return try {
+            WarpAccount.fromJson(JSONObject(raw))
+        } catch (ex: Exception) {
+            AppLog.warn("kayıtlı cihaz okunamadı: ${ex.message}")
+            null
+        }
+    }
+
+    fun saveAccount(account: WarpAccount) {
+        prefs.edit().putString(KEY_ACCOUNT, account.toJson().toString()).apply()
+    }
+
+    fun clearAccount() {
+        prefs.edit().remove(KEY_ACCOUNT).apply()
+    }
+
+    var connectedAt: Long
+        get() = prefs.getLong(KEY_CONNECTED_AT, 0L)
+        set(value) = prefs.edit().putLong(KEY_CONNECTED_AT, value).apply()
+
+    var lastLatency: Long
+        get() = prefs.getLong(KEY_LATENCY, -1L)
+        set(value) = prefs.edit().putLong(KEY_LATENCY, value).apply()
+
+    var autoConnect: Boolean
+        get() = prefs.getBoolean(KEY_AUTO, false)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO, value).apply()
+
+    private companion object {
+        const val KEY_ACCOUNT = "account"
+        const val KEY_CONNECTED_AT = "connectedAt"
+        const val KEY_LATENCY = "latency"
+        const val KEY_AUTO = "autoConnect"
+    }
+}

@@ -150,6 +150,16 @@ WarpCord.exe --smoke | --exec status|heal|install|diagnose|uninstall|manual
 
 Kurulumun sisteme dokunduğu yerler: `C:\ProgramData\DiscordTunnel` (loglar), zamanlanmış görevler (`DiscordOnlyTunnel`, gerekirse `WarpCordFrag`, `WarpCordHeal`), güvenlik duvarı izinleri ve **yalnızca DNS zehirliyse** adaptör DNS'i.
 
+## Android (deneysel)
+
+Windows sürümünün Android karşılığı: yalnızca Discord trafiğini ücretsiz WARP tünelinden geçirir (uygulama bazlı, `VpnService`).
+Play dışı: APK olarak kurulur. Kaynak: `android/`, ayrıntılar: [docs/ANDROID.md](docs/ANDROID.md).
+
+```bat
+cd android
+gradlew :app:testDebugUnitTest
+gradlew :app:assembleRelease
+```
 ## Sürümler
 
 - **v2.0** — tek tık, Python'suz, uç otomatik seçimi, WARP engelliyse DPI motoru.

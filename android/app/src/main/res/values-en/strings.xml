@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">WarpCord</string>
+    <string name="app_tagline">Discord-only split tunnel</string>
+</resources>
