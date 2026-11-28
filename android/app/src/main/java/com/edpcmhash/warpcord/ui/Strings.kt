@@ -88,7 +88,8 @@ object Strings {
     )
 
     fun language(context: Context?): String {
-        val code = context?.resources?.configuration?.locale?.language
+        // minSdk 26, so the LocaleList API is always available.
+        val code = context?.resources?.configuration?.locales?.get(0)?.language
             ?: Locale.getDefault().language
         return if (code.equals("tr", ignoreCase = true)) TR else EN
     }
