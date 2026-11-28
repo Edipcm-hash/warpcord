@@ -75,6 +75,7 @@ fun MainScreen(
     onToggle: () -> Unit,
     onRepair: () -> Unit,
     onCheckUpdate: () -> Unit,
+    onScopeChange: (Boolean, Boolean) -> Unit,
     onClearLogs: () -> Unit,
     onCopyLogs: () -> Unit,
     onOpenUrl: (String) -> Unit
@@ -103,9 +104,13 @@ fun MainScreen(
 
             state.error?.let { ErrorBanner(it, language) }
             state.message?.let { MessageBanner(it) }
-            if (!state.discordInstalled) {
+            if (!state.discordInstalled && !state.includeBrowsers) {
                 Spacer(Modifier.height(12.dp))
                 WarningCard(t(language, "discordMissing"))
+            }
+            if (!state.discordInstalled && state.includeBrowsers) {
+                Spacer(Modifier.height(12.dp))
+                InfoCard(t(language, "browserFallback"))
             }
 
             Spacer(Modifier.height(20.dp))
@@ -131,6 +136,8 @@ fun MainScreen(
                 )
             }
 
+            Spacer(Modifier.height(16.dp))
+            ScopeCard(state, language, onScopeChange)
             Spacer(Modifier.height(18.dp))
             StatsGrid(state, language)
             Spacer(Modifier.height(18.dp))
@@ -283,6 +290,82 @@ private fun GhostButton(text: String, modifier: Modifier = Modifier, onClick: ()
         contentAlignment = Alignment.Center
     ) {
         Text(text, color = Palette.Text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun ScopeCard(state: WarpState, language: String, onChange: (Boolean, Boolean) -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Palette.Panel.copy(alpha = 0.8f))
+            .border(1.dp, Palette.PanelEdge, RoundedCornerShape(18.dp))
+            .padding(14.dp)
+    ) {
+        Text(t(language, "scope"), color = Palette.Faint, fontSize = 11.sp, letterSpacing = 1.sp)
+        Spacer(Modifier.height(8.dp))
+        ScopeRow(
+            label = t(language, "discordApp"),
+            detail = if (state.discordInstalled) t(language, "installedShort") else t(language, "missingShort"),
+            available = state.discordInstalled,
+            checked = state.includeDiscord,
+            accent = Palette.Cyan,
+            onChecked = { onChange(it, state.includeBrowsers) }
+        )
+        ScopeRow(
+            label = t(language, "browsers"),
+            detail = if (state.browsersInstalled > 0) "${state.browsersInstalled} ${t(language, "installedShort")}" else t(language, "missingShort"),
+            available = state.browsersInstalled > 0,
+            checked = state.includeBrowsers,
+            accent = Palette.Violet,
+            onChecked = { onChange(state.includeDiscord, it) }
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(t(language, "scopeHint"), color = Palette.Faint, fontSize = 11.sp, lineHeight = 16.sp)
+        if (state.scopeSummary.isNotEmpty()) {
+            Spacer(Modifier.height(4.dp))
+            Text(state.scopeSummary, color = Palette.Dim, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+        }
+    }
+}
+
+@Composable
+private fun ScopeRow(label: String, detail: String, available: Boolean, checked: Boolean, accent: Color, onChecked: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickableNoRipple { onChecked(!checked) }
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .clip(RoundedCornerShape(7.dp))
+                .background(if (checked) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
+                .border(1.dp, if (checked) accent else Palette.PanelEdge, RoundedCornerShape(7.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (checked) Text("✓", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(label, color = Palette.Text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(detail, color = if (available) Palette.Green else Palette.Faint, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun InfoCard(text: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Palette.Cyan.copy(alpha = 0.10f))
+            .border(1.dp, Palette.Cyan.copy(alpha = 0.30f), RoundedCornerShape(14.dp))
+            .padding(12.dp)
+    ) {
+        Text(text, color = Palette.Cyan, fontSize = 12.sp, lineHeight = 17.sp)
     }
 }
 

@@ -23,6 +23,21 @@ Yükseltme: aynı imzayla yeni APK'yı üzerine kur (ayarlar/kayıt korunur).
 - Günlük paneli (renk kodlu, kopyala/sil), "Onar" (kaydı sıfırla + yeniden bağlan), güncelleme denetimi (GitHub Releases).
 - TR/EN arayüz (sistem diline göre).
 
+## Kapsam (hangi uygulamalar tünellenir)
+Tünel, `IncludedApplications` ile **yalnızca seçilen** uygulamaları yakalar; gerisi doğrudan çıkar.
+
+| Seçim | Ne olur |
+|---|---|
+| **Discord uygulaması** (varsayılan açık) | Uygulama trafiği WARP'tan çıkar (metin, ses, gateway) |
+| **Tarayıcılar** | Chrome/Firefox/Samsung/Edge/Brave/Opera/Yandex/DuckDuckGo/Vivaldi **kurulu olanlar** tünellenir → `discord.com` web istemcisi çalışır |
+| İkisi de kapalı | Bağlantı reddedilir ("kapsam seçilmedi") |
+
+Discord uygulaması yoksa ve tarayıcı seçiliyse uygulama bağlanmaya izin verir; TR'de Play'de Discord olmadığı için bu yol önemli.
+
+### 0.1.1 düzeltmeleri
+- **"Discord kurulu değil" hatası**: Android 11+ paket görünürlüğü kuralı. Manifest'e `com.discord` ve tarayıcı paketleri için `<queries>` eklendi; artık kurulu uygulamalar doğru algılanıyor.
+- Kapsam kartı: Discord / Tarayıcılar seçimi, kurulu sayısı ve özet; seçim kalıcı.
+- Discord zorunluluğu kaldırıldı: tarayıcı seçiliyse bağlanır.
 ## Sınırlar (dürüst liste)
 - Yalnızca **WARP** modu var; Windows'taki DPI (TLS parçalama) modu port edilmedi.
 - Proxy yok: IP gizlenmez, yalnızca Discord akışı WARP'tan çıkar.

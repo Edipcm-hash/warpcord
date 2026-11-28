@@ -39,10 +39,26 @@ class AccountStore(context: Context) {
         get() = prefs.getBoolean(KEY_AUTO, false)
         set(value) = prefs.edit().putBoolean(KEY_AUTO, value).apply()
 
+    var includeDiscord: Boolean
+        get() = prefs.getBoolean(KEY_SCOPE_DISCORD, true)
+        set(value) = prefs.edit().putBoolean(KEY_SCOPE_DISCORD, value).apply()
+
+    var includeBrowsers: Boolean
+        get() = prefs.getBoolean(KEY_SCOPE_BROWSERS, false)
+        set(value) = prefs.edit().putBoolean(KEY_SCOPE_BROWSERS, value).apply()
+
+    /** True once we picked a sensible default for the scope on this device. */
+    var scopeInitialised: Boolean
+        get() = prefs.getBoolean(KEY_SCOPE_INIT, false)
+        set(value) = prefs.edit().putBoolean(KEY_SCOPE_INIT, value).apply()
+
     private companion object {
         const val KEY_ACCOUNT = "account"
         const val KEY_CONNECTED_AT = "connectedAt"
         const val KEY_LATENCY = "latency"
         const val KEY_AUTO = "autoConnect"
+        const val KEY_SCOPE_DISCORD = "scopeDiscord"
+        const val KEY_SCOPE_BROWSERS = "scopeBrowsers"
+        const val KEY_SCOPE_INIT = "scopeInitialised"
     }
 }

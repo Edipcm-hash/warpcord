@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.edpcmhash.warpcord.BuildConfig
 import com.edpcmhash.warpcord.data.AccountStore
 import com.edpcmhash.warpcord.data.Registration
+import com.edpcmhash.warpcord.data.TunnelScope
 import com.edpcmhash.warpcord.data.WarpAccount
 import com.edpcmhash.warpcord.data.WarpConfig
 import com.edpcmhash.warpcord.log.AppLog
@@ -31,7 +32,11 @@ data class WarpState(
     val rx: Long = 0L,
     val tx: Long = 0L,
     val connectedAt: Long = 0L,
-    val discordInstalled: Boolean = true,
+    val discordInstalled: Boolean = false,
+    val browsersInstalled: Int = 0,
+    val includeDiscord: Boolean = true,
+    val includeBrowsers: Boolean = false,
+    val scopeSummary: String = "",
     val update: ReleaseInfo? = null,
     val updateNewer: Boolean = false,
     val engineVersion: String = "—",
@@ -41,8 +46,9 @@ data class WarpState(
 )
 
 /**
- * Owns the tunnel lifecycle: register a WARP device if needed, build the
- * Discord-only config, start/stop the GoBackend and poll statistics.
+ * Owns the tunnel lifecycle: register a WARP device if needed, resolve which
+ * apps to capture (Discord, browsers, or both), start/stop the GoBackend and
+ * poll statistics.
  */
 class WarpViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -55,6 +61,14 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
     private var monitor: Job? = null
 
     init {
+        // First run on a phone without Discord: default to browsers so the web
+        // client (discord.com) is reachable, which is the only option in TR.
+        if (!store.scopeInitialised) {
+            store.includeDiscord = true
+            store.includeBrowsers = !isInstalled(TunnelScope.DISCORD)
+            store.scopeInitialised = true
+        }
+
         val account = store.account()
         _state.update {
             it.copy(
@@ -63,13 +77,14 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
                 latencyMs = store.lastLatency,
                 connectedAt = store.connectedAt,
                 engineVersion = tunnel.version(),
-                discordInstalled = isInstalled(TunnelController.DISCORD_PACKAGE)
+                includeDiscord = store.includeDiscord,
+                includeBrowsers = store.includeBrowsers
             )
         }
+        refreshScope()
         AppLog.header("WarpCord ${BuildConfig.VERSION_NAME}")
         AppLog.info("motor: ${tunnel.version()}")
         if (account == null) AppLog.info("henüz cihaz kaydı yok") else AppLog.ok("kayıtlı cihaz: ${account.addressV4}")
-        if (!isInstalled(TunnelController.DISCORD_PACKAGE)) AppLog.warn("Discord kurulu değil")
         // If the process was recreated while the tunnel is still up, reflect that.
         if (tunnel.state() == Tunnel.State.UP) {
             _state.update { it.copy(phase = Phase.CONNECTED, connectedAt = store.connectedAt) }
@@ -77,14 +92,30 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun refreshEnvironment() {
+    fun refreshEnvironment() = refreshScope()
+
+    fun refreshScope() {
+        val installed = installedPackages()
+        val resolution = TunnelScope.resolve(installed, store.includeDiscord, store.includeBrowsers)
         _state.update {
             it.copy(
-                discordInstalled = isInstalled(TunnelController.DISCORD_PACKAGE),
+                discordInstalled = installed.contains(TunnelScope.DISCORD),
+                browsersInstalled = resolution.browsers.size,
+                includeDiscord = store.includeDiscord,
+                includeBrowsers = store.includeBrowsers,
+                scopeSummary = TunnelScope.describe(resolution),
                 engineVersion = tunnel.version(),
                 hasAccount = store.account() != null
             )
         }
+    }
+
+    fun setScope(includeDiscord: Boolean, includeBrowsers: Boolean) {
+        store.includeDiscord = includeDiscord
+        store.includeBrowsers = includeBrowsers
+        store.scopeInitialised = true
+        refreshScope()
+        AppLog.info("kapsam: ${_state.value.scopeSummary}")
     }
 
     val isConnected: Boolean
@@ -97,13 +128,24 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
     fun connect() {
         if (_state.value.phase == Phase.CONNECTING || _state.value.phase == Phase.CONNECTED) return
         viewModelScope.launch {
-            if (!isInstalled(TunnelController.DISCORD_PACKAGE)) {
-                AppLog.error("Discord kurulu değil, bağlanılmadı")
-                _state.update { it.copy(phase = Phase.ERROR, error = "Discord kurulu değil", discordInstalled = false) }
-                return@launch
+            val resolution = TunnelScope.resolve(installedPackages(), store.includeDiscord, store.includeBrowsers)
+            when (resolution.problem) {
+                TunnelScope.Problem.NOTHING_SELECTED -> {
+                    AppLog.error("kapsam seçilmedi")
+                    _state.update { it.copy(phase = Phase.ERROR, error = "kapsam seçilmedi") }
+                    return@launch
+                }
+                TunnelScope.Problem.NOTHING_INSTALLED -> {
+                    AppLog.error("seçilen uygulamalar kurulu değil")
+                    _state.update { it.copy(phase = Phase.ERROR, error = "seçilen uygulamalar kurulu değil") }
+                    return@launch
+                }
+                null -> Unit
             }
+
             _state.update { it.copy(phase = Phase.CONNECTING, error = null) }
             AppLog.header("Bağlanıyor")
+            AppLog.info("kapsam: ${TunnelScope.describe(resolution)}")
 
             val account = store.account() ?: register()
             if (account == null) {
@@ -114,10 +156,7 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
             val config = WarpConfig.build(
                 account = account,
                 allowedIps = listOf("0.0.0.0/0"),
-                includedApplications = listOfNotNull(
-                    TunnelController.DISCORD_PACKAGE.takeIf { isInstalled(it) },
-                    TunnelController.SELF_PACKAGE
-                )
+                includedApplications = resolution.included
             )
             if (!WarpConfig.looksValid(config)) {
                 AppLog.error("yapılandırma geçersiz")
@@ -229,6 +268,13 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
                 delay(2000)
             }
         }
+    }
+
+    private fun installedPackages(): Set<String> {
+        val wanted = ArrayList<String>()
+        wanted.add(TunnelScope.DISCORD)
+        wanted.addAll(TunnelScope.BROWSERS)
+        return wanted.filter { isInstalled(it) }.toSet()
     }
 
     private fun isInstalled(packageName: String): Boolean = try {

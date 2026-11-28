@@ -47,7 +47,13 @@ object Strings {
         "registerFailed" to "Kayıt başarısız",
         "tunnelFailed" to "Tünel açılamadı",
         "connectingLog" to "WARP cihazı kaydediliyor…",
-        "ready" to "Hazır",
+        "scope" to "KAPSAM",
+        "discordApp" to "Discord uygulaması",
+        "browsers" to "Tarayıcılar",
+        "installedShort" to "kurulu",
+        "missingShort" to "kurulu değil",
+        "scopeHint" to "Yalnızca seçilen uygulamalar tünelden çıkar; gerisi doğrudan gider.",
+        "browserFallback" to "Discord uygulaması bulunamadı: web sürümü (discord.com) için tarayıcılar tünelleniyor.",        "ready" to "Hazır",
     )
 
     private val en = mapOf(
@@ -84,7 +90,13 @@ object Strings {
         "registerFailed" to "Registration failed",
         "tunnelFailed" to "Could not start the tunnel",
         "connectingLog" to "Registering a WARP device…",
-        "ready" to "Ready",
+        "scope" to "SCOPE",
+        "discordApp" to "Discord app",
+        "browsers" to "Browsers",
+        "installedShort" to "installed",
+        "missingShort" to "not installed",
+        "scopeHint" to "Only the selected apps leave through the tunnel; everything else goes direct.",
+        "browserFallback" to "No Discord app found: browsers are tunnelled so the web client (discord.com) works.",        "ready" to "Ready",
     )
 
     fun language(context: Context?): String {

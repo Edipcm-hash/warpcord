@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
                     onToggle = { toggleTunnel() },
                     onRepair = { viewModel.repair() },
                     onCheckUpdate = { viewModel.checkUpdate() },
+                    onScopeChange = { discord, browsers -> viewModel.setScope(discord, browsers) },
                     onClearLogs = {
                         if (state.phase == Phase.CONNECTING) return@MainScreen
                         AppLog.clear()
