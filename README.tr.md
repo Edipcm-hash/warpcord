@@ -1,4 +1,4 @@
-Türkçe | **[English](README.md)** &nbsp; [![build](https://github.com/Edipcm-hash/warpcord/actions/workflows/build.yml/badge.svg)](https://github.com/Edipcm-hash/warpcord/actions/workflows/build.yml)
+Türkçe | **[English](README.md)** &nbsp; [![build](https://github.com/Edipcm-hash/warpcord/actions/workflows/build.yml/badge.svg)](https://github.com/Edipcm-hash/warpcord/actions/workflows/build.yml) [![android](https://github.com/Edipcm-hash/warpcord/actions/workflows/android.yml/badge.svg)](https://github.com/Edipcm-hash/warpcord/actions/workflows/android.yml)
 
 # WarpCord
 
@@ -165,6 +165,7 @@ gradlew :app:assembleRelease
 - **v2.0** — tek tık, Python'suz, uç otomatik seçimi, WARP engelliyse DPI motoru.
 - **v2.5** — koruyucu: 5 dakikada bir denetler ve onarır.
 - **v3.0** — temiz Windows 11'de tek tık: MOTW, GPO, Defender, SAC, WDAC engelleri + `tani.bat`.
+- **Android 0.1** — Discord'a özel WARP tüneli (`android/`), APK olarak: [android-0.1.0](https://github.com/Edipcm-hash/warpcord/releases/tag/android-0.1.0).
 - **Arayüz 5.0** — `--selftest`, CI, imza görünürlüğü, doğrulanmış güncelleme, bu makineye kur, ses (UDP) testi, trafik sayacı, deneysel ek süreçler.
 - **Arayüz 4.0** — tepsi simgesi ve bildirimler, günlük sekmeleri, hazırlık/uç araçları, İngilizce arayüz, otomatik onarım, taşınabilir mod, tek dosya.
 

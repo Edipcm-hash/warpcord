@@ -1,4 +1,4 @@
-**[Türkçe](README.tr.md)** | English &nbsp; [![build](https://github.com/Edipcm-hash/warpcord/actions/workflows/build.yml/badge.svg)](https://github.com/Edipcm-hash/warpcord/actions/workflows/build.yml)
+**[Türkçe](README.tr.md)** | English &nbsp; [![build](https://github.com/Edipcm-hash/warpcord/actions/workflows/build.yml/badge.svg)](https://github.com/Edipcm-hash/warpcord/actions/workflows/build.yml) [![android](https://github.com/Edipcm-hash/warpcord/actions/workflows/android.yml/badge.svg)](https://github.com/Edipcm-hash/warpcord/actions/workflows/android.yml)
 
 # WarpCord
 
@@ -155,6 +155,7 @@ What the installer touches: `C:\ProgramData\DiscordTunnel` (logs), scheduled tas
 - **v2.0** — one click, no Python, endpoint auto-selection, DPI engine when WARP is blocked.
 - **v2.5** — guardian: checks and repairs every 5 minutes.
 - **v3.0** — one click on a clean Windows 11: MOTW, GPO, Defender, SAC, WDAC walls + `tani.bat`.
+- **Android 0.1** — Discord-only WARP tunnel (`android/`), APK at [android-0.1.0](https://github.com/Edipcm-hash/warpcord/releases/tag/android-0.1.0).
 - **GUI 5.0** — `--selftest`, CI, signature visibility, verified update download, install on this machine, voice (UDP) probe, traffic counter, experimental extra processes.
 - **GUI 4.0** — tray icon and notifications, log tabs, readiness/endpoint tools, English UI, automatic repair, portable mode, single file.
 
