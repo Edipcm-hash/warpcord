@@ -1,7 +1,13 @@
 # Değişiklik günlüğü
 
-Sürüm notlarının depodaki kopyası. Ayrıntılı sürümler: [v5.1.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.0) · [v5.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.0.0) · [v4.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v4.0.0) · [v3.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v3.0.0) · [v2.5.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v2.5.0)
+Sürüm notlarının depodaki kopyası. Ayrıntılı sürümler: [v5.1.1](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.1) · [v5.1.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.0) · [v5.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.0.0) · [v4.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v4.0.0) · [v3.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v3.0.0) · [v2.5.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v2.5.0)
 
+## Arayüz 5.1.1 — İngilizce arayüz düzeltmesi
+
+- **Çeviri hatası giderildi**: 45 metin (API gecikmesi, EK SÜREÇLER, kurulum/SAC metinleri, alt bilgi sözcüğü) cümle eşleme tablosuna düşmüş, arayüzde Türkçe kalıyordu; ana sözlüğe taşındı.
+- Durum gerekçeleri artık kaynağında çevriliyor ("Problem: Discord API is not answering.").
+- `--selftest` **74 kontrol**: yedi arayüz metninin İngilizce karşılığı olduğunu doğrulayan regresyon kontrolü eklendi.
+- Ayarlar penceresindeki düğmelere erişilebilirlik adları.
 ## Arayüz 5.1 — SAC-güvenli mod (deneysel), imzalama kancası
 
 - **SAC-güvenli mod (deneysel)**: imzasız ikili çalıştırmadan Discord'u açan yol. `tools/warpac.ps1` Discord'a özel bir PAC yazar, `HKCU` WinINET `AutoConfigURL`'i yedekleyip ayarlar ve parçalayıcı proxy'yi **imzalı `powershell.exe` içinde** barındırır (`tools/warphost.ps1` + `Add-Type`). sing-box, TUN ve yönetici hakkı yok; IP gizlenmez. `--sac start|status|stop` veya Ayarlar → Genel anahtarı. Doğrulanan: proxy üzerinden `/api/v9/gateway` **200**, günlükte `CONNECT discord.com:443` (DoH), kapatınca port/PAC/kayıt temiz. Discord'un PAC davranışı henüz ölçülmedi.
