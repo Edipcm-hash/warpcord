@@ -119,7 +119,7 @@ namespace WarpCord
         {
             Console.WriteLine("motor");
             string[] expected = Engine.ExpectedResources().ToArray();
-            Check("expects twelve engine files", expected.Length == 12);
+            Check("expects thirteen engine files", expected.Length == 13);
             var embedded = new HashSet<string>(typeof(Engine).Assembly.GetManifestResourceNames(), StringComparer.Ordinal);
             int missing = expected.Count(name => !embedded.Contains(name));
             Check("all engine files embedded", missing == 0);

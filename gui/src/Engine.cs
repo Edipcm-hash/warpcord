@@ -28,6 +28,7 @@ namespace WarpCord
             @"tools\warpreadiness.ps1",
             @"tools\warpac.ps1",
             @"tools\warphost.ps1",
+            @"tools\warppac.ps1",
             @"tools\warpendpoints.ps1"
         };
 

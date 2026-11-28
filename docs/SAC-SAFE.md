@@ -83,3 +83,16 @@ Bu yüzden mod "deneysel" olarak işaretli ve varsayılan kapalı.
 
 Not: proxy'yi başlatan komut arka planda kalıcı bir `powershell.exe` bırakır; `Start-Process -Wait` ile
 çağırmayın (PowerShell alt süreç ağacını da bekler). `--sac start` normal şekilde döner.
+
+### PAC kuralları test edildi (JScript)
+
+`tools/pac-test.ps1`, PAC dosyasını Windows'un JScript motoruyla (`cscript`) çalıştırır ve 9 anahtarı doğrular:
+
+| Host | Sonuç |
+|---|---|
+| `discord.com`, `gateway.discord.gg`, `cdn.discordapp.com`, `media.discordapp.net`, `discord.dev` | `PROXY 127.0.0.1:1081; DIRECT` |
+| `example.com`, `notdiscord.com`, `discord.com.evil.example`, `discordapp.com.br` | `DIRECT` |
+
+- Kural üreteci tek yerde: `tools/warppac.ps1` (`New-WarpPac`), hem `warpac.ps1` hem test onu kullanır.
+- Dönüş değeri **`PROXY ...; DIRECT`**: proxy ölmüşse Discord tümden susmuyor, doğrudan bağlanıyor.
+- Bu test CI'da her push'ta çalışır (yeni "PAC kurallari (JScript)" adımı).

@@ -30,6 +30,11 @@ jobs:
           $p.ExitCode | Out-Host
           if ($p.ExitCode -ne 0) { throw "selftest basarisiz: kod $($p.ExitCode)" }
 
+      - name: PAC kurallari (JScript)
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/pac-test.ps1
+          if ($LASTEXITCODE -ne 0) { throw "PAC testi basarisiz: kod $LASTEXITCODE" }
       - name: Smoke (arayuz + motor)
         shell: pwsh
         run: |

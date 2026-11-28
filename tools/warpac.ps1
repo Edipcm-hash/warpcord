@@ -13,6 +13,7 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
+. (Join-Path $PSScriptRoot 'warppac.ps1')
 
 $stateDir = Join-Path $env:LOCALAPPDATA 'WarpCord\sac'
 $pacPath = Join-Path $stateDir 'proxy.pac'
@@ -34,21 +35,6 @@ function Get-RunningPid {
     $process = Get-Process -Id $value -ErrorAction SilentlyContinue
     if (-not $process) { return 0 }
     return $value
-}
-
-function New-Pac([int]$ProxyPort) {
-    @"
-function FindProxyForURL(url, host) {
-  var h = host.toLowerCase();
-  if (h == "discord.com" || h == "discord.gg" || h == "discordapp.com" || h == "discordapp.net" ||
-      dnsDomainIs(h, ".discord.com") || dnsDomainIs(h, ".discord.gg") ||
-      dnsDomainIs(h, ".discordapp.com") || dnsDomainIs(h, ".discordapp.net") ||
-      dnsDomainIs(h, ".discord.media") || dnsDomainIs(h, ".discord.dev")) {
-    return "PROXY 127.0.0.1:$ProxyPort";
-  }
-  return "DIRECT";
-}
-"@
 }
 
 function Backup-WinInet {
@@ -90,7 +76,7 @@ if ($Start) {
     }
 
     Backup-WinInet
-    Set-Content -LiteralPath $pacPath -Value (New-Pac $Port) -Encoding ascii
+    Set-Content -LiteralPath $pacPath -Value (New-WarpPac -ProxyPort $Port) -Encoding ascii
 
     $argsList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoLogo', '-File', $hostScript,
         '-Port', "$Port", '-LogPath', $logPath)
