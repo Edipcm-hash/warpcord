@@ -12,6 +12,10 @@ val keystorePassword: String? = System.getenv("WARPCORD_KEYSTORE_PASSWORD")
 val keyAliasName: String = System.getenv("WARPCORD_KEY_ALIAS") ?: "warpcord"
 val keyPasswordValue: String? = System.getenv("WARPCORD_KEY_PASSWORD") ?: keystorePassword
 val hasReleaseKeystore: Boolean = !keystorePath.isNullOrBlank() && File(keystorePath).exists()
+// Stable development key committed on purpose: CI artifacts must update in
+// place. Replace it through the WARPCORD_KEYSTORE* secrets for a private key.
+val devKeystore: File = rootProject.file("keystore/warpcord-dev.jks")
+val useDevKeystore: Boolean = !hasReleaseKeystore && devKeystore.exists()
 
 android {
     namespace = "com.edpcmhash.warpcord"
@@ -38,6 +42,14 @@ android {
                 keyPassword = keyPasswordValue
             }
         }
+        if (useDevKeystore) {
+            create("devRelease") {
+                storeFile = devKeystore
+                storePassword = "warpcord-dev"
+                keyAlias = "warpcord"
+                keyPassword = "warpcord-dev"
+            }
+        }
     }
 
     buildTypes {
@@ -45,10 +57,10 @@ android {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             isShrinkResources = true
-            signingConfig = if (hasReleaseKeystore) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            signingConfig = when {
+                hasReleaseKeystore -> signingConfigs.getByName("release")
+                useDevKeystore -> signingConfigs.getByName("devRelease")
+                else -> signingConfigs.getByName("debug")
             }
         }
         debug {

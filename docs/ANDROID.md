@@ -39,11 +39,15 @@ cd android
 ```
 Gereksinimler: JDK 17+, Android SDK (platform 35, build-tools 35). `ANDROID_HOME` yeterlidir.
 
-İmzalı sürüm için (CI'da secret olarak):
+### İmza
+Repoda sabit bir **geliştirme anahtarı** var (`android/keystore/warpcord-dev.jks`, parola `warpcord-dev`, alias `warpcord`).
+Bilinçli bir tercih: CI her seferinde aynı anahtarla imzalasın ki yeni APK eskisinin **üzerine kurulabilsin**.
+Bu anahtar yalnızca Play dışı, elle kurulum içindir; sırrı yoktur ve herkesle paylaşılır.
+
+Kendi özel anahtarını kullanmak istersen CI'da şu secret'ları tanımla (varsa dev anahtarını ezer):
 ```
 WARPCORD_KEYSTORE_BASE64, WARPCORD_KEYSTORE_PASSWORD, WARPCORD_KEY_ALIAS, WARPCORD_KEY_PASSWORD
 ```
-Keystore yoksa **debug anahtarıyla** imzalanır (elle kurulum için sorun değil, ama her makinede farklı anahtar olur).
 
 CI: `.github/workflows/android.yml` — birim testleri → APK → artifact; etikette release'e `WarpCord-android.apk` ekler.
 
