@@ -17,6 +17,17 @@ Eski motor (`com.wireguard.android:tunnel`, vanilla wireguard-go) WARP'ın zorun
 - `SingBoxConfig` — tun inbound (gvisor, auto_route), WARP endpoint'i **`reserved` üçlüsü** ile, DNS 1.1.1.1, `route.final=warp`.
 - `WarpViewModel` — hesabı hazırlar, `commandServer.startOrReloadService(config, OverrideOptions())` ile başlatır, servis durumunu izler; 12 sn içinde açılmazsa durdurup hata verir.
 
+### Doğrulama: WARP trafiği `reserved` ile gerçekten akıyor
+`tools/check-warp-engine.ps1`, kayıtlı hesabı (reserved dahil) SOCKS + wireguard endpoint yapılandırmasına koyup gemi sing-box 1.14.4 ile çalıştırır ve SOCKS üzerinden Cloudflare trace çağırır. Bu makinedeki sonuç:
+
+```
+trace: ip=104.28.249.207 warp=on
+SONUC: WARP motoru reserved ile trafik tasiyor.
+```
+
+Yani `reserved` alanı doğru yerde ve WARP egress'i çalışıyor — Android'in önceki "el sıkışma var, trafik yok" durumunun sebebi motordaki eksiklikti, yapılandırma değil.
+
+**Not (yalnızca geliştirme):** Go 1.26 ile derlenen `sing-box.exe` bu Windows makinesinde `wsasendmsg: invalid pointer address` veriyor (Go 1.26 Windows UDP regresyonu); gemi 1.14.4 sürümü sorunsuz. Android/Linux bu Windows kod yolunu kullanmaz; libbox arm64 bu yüzden etkilenmiyor. Şüphe olursa libbox Go 1.25 + sabitlenmiş `x/mobile` ile yeniden derlenebilir.
 ### Doğrulama: yapılandırma gerçek sing-box ayrıştırıcısından geçti
 `tools/check-android-config.ps1`, uygulamanın libbox'a verdiği JSON'u üretip aynı kaynaktan derlenmiş `sing-box check` ile denetler:
 
