@@ -50,7 +50,7 @@ Doğrulananlar: `endpoints[0].type=wireguard` + `peers[0].reserved` (3 bayt), `i
 - WireGuard AAR'ı tamamen çıkarıldı: WARP anahtar üretimi artık kendi **X25519**'ümüzle (`Curve25519.kt`, RFC 7748 test vektörleriyle doğrulanmış). Böylece `libwg*.so` (2.7 MB) ve kullanılmayan motor kodu APK'dan çıktı.
 - libbox yalnızca `with_wireguard,with_gvisor` etiketleriyle, `-s -w` ile yeniden derlendi.
 - APK: **62.5 MB → 56.1 MB**, sürüm 6.4.1 (code 7), **52 birim testi**.
-Kurulum: aynı APK (üzerine kurulur). Bu sürüm **cihazda doğrulanmadı**; ilk açılışta hata olursa günlükteki `libbox:` satırları belirleyici olacak.
+Kurulum: aynı APK (üzerine kurulur). Cihaz testi için adım adım kılavuz: [ANDROID-TEST.md](ANDROID-TEST.md). Bu sürüm **cihazda doğrulanmadı**; ilk açılışta hata olursa günlükteki `libbox:` satırları belirleyici olacak.
 ## ⚠️ Durum: tünel şu an WARP trafiği taşımıyor (motor sınırı)
 
 0.3.0'a kadar "hiçbir uç yanıt vermedi" hatası alınıyordu. Bu makinede yapılan ölçümler kesin nedeni gösterdi:
