@@ -37,6 +37,15 @@ SONUC: yapilandirma gecerli (reserved'li ve reserved'siz).
 ```
 
 Doğrulananlar: `endpoints[0].type=wireguard` + `peers[0].reserved` (3 bayt), `inbounds[0].type=tun`/`auto_route`/`stack=gvisor`, `dns.servers` + `route.final=warp` + `hijack-dns`. IPv6 adresi eklenmiş varyant da geçti. Böylece şema hatası cihaza gitmeden yakalanıyor.
+### Doğrulama: DPI yolu gerçekten çalışıyor
+`tools/check-dpi-engine.ps1`, Android'in DPI moduyla aynı kuralı (`tls_record_fragment: true`) SOCKS inbound üzerinden çalıştırıp Discord API'yi çağırır. Bu makinedeki sonuç:
+
+```
+yanit (kod tls_toplam): 200 0.084285 0.189293
+SONUC: DPI (tls_record_fragment) calisiyor, Discord API 200.
+```
+
+Yani parçalama TLS el sıkışmasını bozmuyor, API 200 dönüyor; aynı kural libbox içinde de çalışıyor.
 ### 0.6.0 — motor seçimi: WARP / DPI / Otomatik
 Hat WARP'ı engellediğinde Android'in eli kolu bağlı kalmasın diye sing-box'ın **yerleşik `tls_record_fragment`** kuralı kullanıldı; ayrı bir `warp-frag` gerekmiyor.
 
