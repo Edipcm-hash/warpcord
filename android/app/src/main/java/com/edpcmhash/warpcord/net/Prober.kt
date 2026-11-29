@@ -117,10 +117,12 @@ object Prober {
     private var providerAt: Long = 0L
 
     /** ASN + ISP of the current public IP, cached for six hours. */
-    suspend fun provider(): String = withContext(Dispatchers.IO) {
+    suspend fun provider(force: Boolean = false): String = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         val cached = providerCache
-        if (cached != null && now - providerAt < 6L * 60 * 60 * 1000) return@withContext cached
+        // 15 minutes: the phone may switch between Wi-Fi and mobile data, and the
+        // provider must follow the line that is actually in use.
+        if (!force && cached != null && now - providerAt < 15L * 60 * 1000) return@withContext cached
         try {
             val trace = Http.probeClient.newCall(
                 Request.Builder().url("https://1.1.1.1/cdn-cgi/trace").build()

@@ -139,7 +139,13 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
     } catch (_: Throwable) {
         "libbox 1.14.6"
     }
-    fun refreshEnvironment() = refreshScope()
+    fun refreshEnvironment() {
+        refreshScope()
+        viewModelScope.launch {
+            val label = Prober.provider(force = true)
+            if (label.isNotEmpty()) _state.update { it.copy(provider = label) }
+        }
+    }
 
     fun refreshScope() {
         val installed = installedPackages()
@@ -231,6 +237,10 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
 
+            viewModelScope.launch {
+                val label = Prober.provider(force = true)
+                if (label.isNotEmpty()) _state.update { it.copy(provider = label) }
+            }
             val endpointText = account?.endpoint() ?: "direct · DPI"
             _state.update { it.copy(endpoint = endpointText) }
             AppLog.step("libbox başlatılıyor ($endpointText)")

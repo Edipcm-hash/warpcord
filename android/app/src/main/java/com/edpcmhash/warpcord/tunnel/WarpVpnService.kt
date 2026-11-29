@@ -76,6 +76,7 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
 
     private var includePackages: List<String> = emptyList()
     private var tunDescriptor: android.os.ParcelFileDescriptor? = null
+    private var tunFd: Int = -1
     private var tracker: TrafficTracker? = null
     private var trafficJob: kotlinx.coroutines.Job? = null
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default + kotlinx.coroutines.SupervisorJob())
@@ -193,15 +194,19 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
         _traffic.value = Traffic(0, 0)
     }
 
+    private fun closeTunFd() {
+        val fd = tunFd
+        tunFd = -1
+        if (fd < 0) return
+        runCatching { android.os.ParcelFileDescriptor.adoptFd(fd).close() }
+            .onSuccess { AppLog.info("tun fd kapatıldı ($fd)") }
+            .onFailure { AppLog.warn("tun fd kapatılamadı ($fd): ${it.message}") }
+    }
     private fun stopTunnel() {
         closing = true
-        // 1) Remove the VPN interface first: closing the descriptor is what makes
-        //    the system drop the key icon, even if the engine's close() hangs.
-        runCatching { tunDescriptor?.close() }
-        tunDescriptor = null
-        protectedOnce = false
         _state.value = TunnelState.DOWN
         runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+        protectedOnce = false
 
         // 2) Stop the engine off the main thread so a slow native close cannot
         //    keep the service alive.
@@ -217,13 +222,19 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
             }.apply { isDaemon = true }.start()
         }
 
+        // Closing the raw descriptor is what removes the VpnService interface; the
+        // engine may take its time (or hang) in closeService/close.
+        closeTunFd()
         stopTraffic()
         stopMonitor()
+        runCatching { tunDescriptor?.close() }
+        tunDescriptor = null
         AppLog.info("tünel kapatıldı")
         stopSelf()
     }
 
     override fun onDestroy() {
+        closeTunFd()
         runCatching { tunDescriptor?.close() }
         tunDescriptor = null
         stopMonitor()
@@ -325,7 +336,13 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
 
         val descriptor = builder.establish() ?: throw IllegalStateException("tun arayüzü kurulamadı")
         tunDescriptor = descriptor
-        return descriptor.detachFd()
+        val fd = descriptor.detachFd()
+        // detachFd transfers ownership to the engine and makes the PFD useless for
+        // closing, so remember the raw descriptor: closing it is the only reliable
+        // way to drop the interface when the engine does not.
+        tunFd = fd
+        AppLog.info("tun fd=$fd")
+        return fd
     }
 
     override fun usePlatformAutoDetectInterfaceControl(): Boolean = true

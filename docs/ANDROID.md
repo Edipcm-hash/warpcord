@@ -46,6 +46,10 @@ SONUC: DPI (tls_record_fragment) calisiyor, Discord API 200.
 ```
 
 Yani parçalama TLS el sıkışmasını bozmuyor, API 200 dönüyor; aynı kural libbox içinde de çalışıyor.
+### 0.6.3 — "kes" gerçekten kesiyor + sağlayıcı tazeleniyor
+- **Asıl kesme hatası bulundu**: `establish()` sonrası `detachFd()` fd'nin sahipliğini motora devrediyor; `ParcelFileDescriptor.close()` bu yüzden **hiçbir şey yapmıyordu** ve VPN arayüzü açık kalıyordu (anahtar simgesi). Artık ham fd numarası saklanıyor ve kesme sırasında `ParcelFileDescriptor.adoptFd(fd).close()` ile **doğrudan kapatılıyor**; `onDestroy` da aynısını yapıyor. Günlükte `tun fd=…` / `tun fd kapatıldı (…)` görünür.
+- **Sağlayıcı**: önbellek 6 saatten **15 dakikaya** indi ve **her bağlantıda yenileniyor** — telefon Wi‑Fi/mobil veri değiştirdiğinde etiket de değişir. (Not: Superonline fiber çoğunlukla TT AS9121 üzerinden çıkar; etiket IP'nin kayıtlı sahibini gösterir.)
+- Sürüm 6.6.3 (code 18), 74 test.
 ### 0.6.2 — cihaz logundan üç kök neden (DNS, kapsam listesi, ISP DNS zehri)
 Yeni cihaz logu (Pixel 10 Pro XL, Android 17) üç sorunu net gösterdi:
 
