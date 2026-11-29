@@ -69,7 +69,7 @@ adb logcat -d > warp-$(date +%Y%m%d-%H%M).txt
 - Tünel yalnızca seçilen uygulamaları kapsar; diğer trafik doğrudan gider.
 - Ekran kapanınca bildirimde "Discord tüneli açık" görünür.
 - Uygulama süreçten düşse bile servis son yapılandırmayla geri gelir (`START_STICKY`).
-- Trafik sayacı şu an `0` gösterir (libbox bağlantı API'si henüz bağlanmadı).
+- Trafik sayacı (`↑/↓`) bağlantı açıldıkça artar; 2 saniyede bir güncellenir.
 
 ## 7. Test kaydini geliştiriciye iletirken
 

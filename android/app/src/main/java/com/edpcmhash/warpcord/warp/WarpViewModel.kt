@@ -93,6 +93,12 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         viewModelScope.launch {
+            WarpVpnService.traffic.collect { traffic ->
+                _state.update { it.copy(rx = traffic.downlink, tx = traffic.uplink) }
+            }
+        }
+
+        viewModelScope.launch {
             WarpVpnService.state.collect { serviceState ->
                 when (serviceState) {
                     TunnelState.UP -> {

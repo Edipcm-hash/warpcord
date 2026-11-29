@@ -16,6 +16,7 @@ import com.edpcmhash.warpcord.log.AppLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import libbox.BridgeOptions
 import libbox.BridgeSession
 import libbox.CommandServer
@@ -39,6 +40,8 @@ import libbox.WIFIState
 
 enum class TunnelState { DOWN, STARTING, UP, ERROR }
 
+data class Traffic(val uplink: Long, val downlink: Long)
+
 /**
  * Runs the sing-box core (libbox) inside a VpnService. This replaces the old
  * WireGuard GoBackend, which could not send WARP's required `reserved` bytes and
@@ -59,7 +62,9 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
         private const val KEY_INCLUDE = "include"
 
         private val _state = MutableStateFlow(TunnelState.DOWN)
+        private val _traffic = MutableStateFlow(Traffic(0, 0))
         val state: StateFlow<TunnelState> = _state.asStateFlow()
+        val traffic: StateFlow<Traffic> = _traffic.asStateFlow()
 
         @Volatile
         var lastError: String? = null
@@ -70,6 +75,9 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
     }
 
     private var includePackages: List<String> = emptyList()
+    private var tracker: TrafficTracker? = null
+    private var trafficJob: kotlinx.coroutines.Job? = null
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default + kotlinx.coroutines.SupervisorJob())
     private var monitorCallback: ConnectivityManager.NetworkCallback? = null
     private var monitorListener: InterfaceUpdateListener? = null
 
@@ -124,6 +132,7 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
             val override = OverrideOptions()
             commandServer.startOrReloadService(config, override)
             _state.value = TunnelState.UP
+            startTraffic()
             AppLog.ok("tünel açıldı (libbox)")
         } catch (ex: Exception) {
             lastError = "${ex.javaClass.simpleName}: ${ex.message}"
@@ -131,6 +140,28 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
             _state.value = TunnelState.ERROR
             stopTunnel()
         }
+    }
+
+    private fun startTraffic() {
+        trafficJob?.cancel()
+        tracker = runCatching { TrafficTracker() }.getOrNull()
+        trafficJob = scope.launch {
+            while (true) {
+                val current = tracker
+                if (current != null) {
+                    runCatching { current.poll() }
+                        .onSuccess { _traffic.value = Traffic(current.uplink, current.downlink) }
+                }
+                kotlinx.coroutines.delay(2000)
+            }
+        }
+    }
+
+    private fun stopTraffic() {
+        trafficJob?.cancel()
+        trafficJob = null
+        tracker = null
+        _traffic.value = Traffic(0, 0)
     }
 
     private fun stopTunnel() {
@@ -144,6 +175,7 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
         } catch (_: Exception) {
         }
         server = null
+        stopTraffic()
         stopMonitor()
         runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
         _state.value = TunnelState.DOWN

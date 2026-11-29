@@ -37,6 +37,10 @@ SONUC: yapilandirma gecerli (reserved'li ve reserved'siz).
 ```
 
 Doğrulananlar: `endpoints[0].type=wireguard` + `peers[0].reserved` (3 bayt), `inbounds[0].type=tun`/`auto_route`/`stack=gvisor`, `dns.servers` + `route.final=warp` + `hijack-dns`. IPv6 adresi eklenmiş varyant da geçti. Böylece şema hatası cihaza gitmeden yakalanıyor.
+### 0.5.4 — gerçek trafik sayacı
+- `TrafficTracker`: `Libbox.newConnections()` + `ConnectionEvents` ile tüm bağlantıların `uplinkTotal`/`downlinkTotal` toplamı 2 sn'de bir okunuyor; kapanan bağlantılar da toplamda kaldığı için sayaç düşmüyor.
+- Servis `Traffic` akışını yayınlıyor, arayüz `↑/↓` satırını canlı gösteriyor (artık `0 B` değil).
+- Sürüm 6.5.0 (code 10).
 ### 0.5.3 — süreç ölümünden sonra toparlanma + CI sözleşmesi
 - Android `START_STICKY` servisi süreç öldürülünce **null intent** ile yeniden başlatır; son yapılandırma ve kapsam `SharedPreferences`'tan geri yükleniyor (`ServiceAction`, 6 test). Kayıt yoksa servis temiz kapanıyor.
 - CI'da **APK sözleşme kontrolü**: paket adı, sürüm, minSdk 26, targetSdk 35, `lib/arm64-v8a/libgojni.so`, `classes.dex` doğrulanmadan artifact yüklenmiyor.
