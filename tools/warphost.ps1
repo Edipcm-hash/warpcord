@@ -13,7 +13,7 @@ if (-not (Test-Path $source)) { Write-Error "WarpFrag.cs bulunamadi: $source"; e
 
 Add-Type -Path $source -ErrorAction Stop
 
-$proxyArgs = @('--port', "$Port")
+$proxyArgs = @('--port', "$Port", '--mode', 'tlsrec')
 if ($LogPath) { $proxyArgs += @('--log', $LogPath) }
 
 # Main blocks in its listener loop until the process is killed.

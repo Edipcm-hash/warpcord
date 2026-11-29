@@ -150,6 +150,16 @@ The first run downloads sing-box (~33 MB) and `wintun.dll`. To skip the download
 
 What the installer touches: `C:\ProgramData\DiscordTunnel` (logs), scheduled tasks (`DiscordOnlyTunnel`, `WarpCordFrag` if needed, `WarpCordHeal`), firewall allow rules, and **only if DNS is poisoned** the adapter DNS.
 
+### Superonline / SNI interference
+
+Turkish ISPs can delay Discord's TLS handshake by SNI (same IP: `discord.com` 2-6 s, another SNI 40 ms).
+The installer measures this and picks **DPI (TLS fragmentation)** when needed; to switch manually:
+
+```bat
+dist\WarpCord.exe --mode dpi
+```
+
+Measured (Superonline, this repo): direct >20 s · fragmented 141 ms · WARP 3000 ms · **DPI 84 ms**. DPI mode does not hide the IP.
 ## Versions
 
 - **v2.0** — one click, no Python, endpoint auto-selection, DPI engine when WARP is blocked.

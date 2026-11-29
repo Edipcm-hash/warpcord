@@ -132,6 +132,21 @@ function Exit-WarpFail {
     exit $Code
 }
 
+# SNI müdahalesini ölçer: Discord TLS el sıkışması doğrudan mı, parçalı mı hızlı?
+function Measure-WarpDiscordTls {
+    param([string]$Proxy = '')
+    $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
+    if (-not (Test-Path $curl)) { return -1 }
+    $arguments = @('-s', '-o', 'NUL', '-w', '%{time_appconnect}', '--max-time', '20')
+    if ($Proxy) { $arguments += @('-x', $Proxy) }
+    $arguments += 'https://discord.com/api/v9/gateway'
+    $raw = & $curl @arguments 2>$null
+    $seconds = 0.0
+    $clean = ($raw -join '') -replace '[^0-9\.]', ''
+    if ([double]::TryParse($clean, [ref]$seconds) -and $seconds -gt 0) { return [int]($seconds * 1000) }
+    return -1
+}
+
 function Invoke-WarpDownload {
     param([string]$Uri, [string]$OutFile, [int]$Attempts = 3, [int]$TimeoutSec = 180)
     for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
@@ -440,7 +455,32 @@ if ($chosenMode -eq 'auto') {
         } else {
             $selectedEndpoint = Select-WarpEndpoint -SingBoxPath $stagedSingBox -Account $account -WorkDir $stagingDir -BudgetSeconds 90
         }
-        $chosenMode = if ($selectedEndpoint) { 'warp' } else { 'dpi' }
+        # Turkish ISPs (Superonline) throttle the TLS handshake by SNI: the same
+        # IP answers in ~40 ms with another SNI but takes seconds for discord.com.
+        # Fragmented TLS records defeat that, so measure both paths and prefer
+        # whichever is actually faster on this line.
+        # The old tunnel (if any) would capture discord.com and hide the network's
+        # own shaping, so stop it before measuring.
+        Stop-WarpRuntime
+        Start-Sleep -Milliseconds 800
+        $directMs = Measure-WarpDiscordTls
+        $fragMs = -1
+        if ($stagedFrag -and (Test-Path $stagedFrag)) {
+            $testPort = Get-FreeTcpPort
+            $fragTest = Start-Process -FilePath $stagedFrag -ArgumentList @('--port', "$testPort", '--mode', 'tlsrec') -PassThru -WindowStyle Hidden -ErrorAction SilentlyContinue
+            Start-Sleep -Milliseconds 900
+            $fragMs = Measure-WarpDiscordTls -Proxy "http://127.0.0.1:$testPort"
+            if ($fragTest) { Stop-Process -Id $fragTest.Id -Force -ErrorAction SilentlyContinue }
+        }
+        if ($directMs -gt 0 -or $fragMs -gt 0) {
+            Write-WarpLog ("TLS olcumu: dogrudan {0} ms - parcali {1} ms" -f $directMs, $fragMs) 'INFO'
+        }
+        if ($fragMs -gt 0 -and ($directMs -le 0 -or ($fragMs * 3) -lt $directMs)) {
+            $chosenMode = 'dpi'
+            Write-WarpLog ("SNI mudahalesi algilandi (parcali {0} ms, dogrudan {1} ms): DPI modu secildi." -f $fragMs, $directMs) 'OK'
+        } else {
+            $chosenMode = if ($selectedEndpoint) { 'warp' } else { 'dpi' }
+        }
         if (-not $selectedEndpoint -and (Test-WarpIpv6Disabled)) {
             Write-WarpLog 'Bu makinede IPv6 devre disi (DisabledComponents / ms_tcpip6).' 'WARN'
             Write-WarpLog 'sing-box WARP modunda IPv6 soketini ag adaptorune baglayamiyor; WARP bu yuzden kullanilamaz.' 'WARN'

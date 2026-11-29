@@ -1,7 +1,20 @@
 # Değişiklik günlüğü
 
-Sürüm notlarının depodaki kopyası. Ayrıntılı sürümler: [v5.1.2](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.2) · [v5.1.1](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.1) · [v5.1.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.0) · [v5.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.0.0) · [v4.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v4.0.0) · [v3.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v3.0.0) · [v2.5.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v2.5.0)
+Sürüm notlarının depodaki kopyası. Ayrıntılı sürümler: [v5.2.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.2.0) · [v5.1.2](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.2) · [v5.1.1](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.1) · [v5.1.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.0) · [v5.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.0.0) · [v4.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v4.0.0) · [v3.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v3.0.0) · [v2.5.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v2.5.0)
 
+## Arayüz 5.2.0 — Superonline / SNI müdahalesi
+
+Türk ISS'leri (ör. Superonline) Discord TLS el sıkışmasını **SNI'ye göre** geciktiriyor: aynı IP'ye `discord.com` SNI ile 2–6 s, `cloudflare.com` SNI ile 36–40 ms. Bu sürüm ölçüp doğru motoru seçiyor.
+
+- **Ölçülen (bu hat):** doğrudan Discord TLS **>20 s / başarısız**, parçalı (`tlsrec`) **141 ms**; WARP tüneli **3000 ms**, DPI tüneli **84 ms**.
+- **Otomatik mod seçimi artık ölçüyor**: kurulumda doğrudan ve parçalı el sıkışma süreleri karşılaştırılır; SNI müdahalesi varsa **DPI (TLS parçalama)** seçilir ve günlüğe yazılır.
+- **Yeni komut:** `WarpCord.exe --mode auto|warp|dpi` (kurulum motorunu değiştirir).
+- **WARP modunda doğru ölçüm**: `WarpCord.exe` de tünel kurallarına eklendi; gecikme artık hattı değil tüneli ölçüyor (bu yüzden WARP modu 3000 ms gösteriyor).
+- **SAC modu** artık `tlsrec` kullanıyor (önceden `sni` ile yavaştı).
+- DPI modunda durum satırı "SNI parcalama" bilgisini gösteriyor.
+
+### Ne yapmalı
+Superonline gibi bir hattaysan: **Ayarlar → Gelişmiş → Motor: DPI** ya da `WarpCord.exe --mode dpi`. Discord web de bu modda hızlı açılır; IP gizlenmez.
 ## Arayüz 5.1.2 — PAC kuralları test edildi
 
 - **PAC tek kaynaktan** üretiliyor (`tools/warppac.ps1`); `warpac.ps1` ve test aynı üreteci kullanıyor.

@@ -1025,7 +1025,9 @@ function Get-WarpExtraProcesses {
 }
 function New-WarpTunnelConfig {
     param($Account, $Endpoint, [string]$LogPath)
-    $processNames = @($script:DiscordProcesses) + @(Get-WarpExtraProcesses)
+    # WarpCord.exe is included so the GUI's own Discord probe travels through the
+    # tunnel; otherwise the reported latency measures the raw (throttled) line.
+    $processNames = @($script:DiscordProcesses) + @(Get-WarpExtraProcesses) + @('WarpCord.exe')
     return [ordered]@{
         log = [ordered]@{ level = 'info'; timestamp = $true; output = $LogPath }
         experimental = $script:WarpClashApi

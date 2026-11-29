@@ -701,7 +701,7 @@ namespace WarpCord
         {
             SetPill(L10n.T("SAĞLIKLI"), Color.FromRgb(0x34, 0xD3, 0x99));
             string endpoint = s.DpiMode
-                ? " · proxy portu " + s.FragPort
+                ? " · proxy portu " + s.FragPort + " · SNI parcalama"
                 : (string.IsNullOrEmpty(s.EndpointAddress) ? "" : " · uç " + s.EndpointAddress + ":" + s.EndpointPort);
             _statusDetail.Text = L10n.P( s.ModeName + endpoint + "\nDiscord API " + s.ApiMs + " ms · DNS temiz · " +
                                  (s.TunUp ? "TUN ayakta" : "TUN görünmüyor"));

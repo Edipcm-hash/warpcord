@@ -160,6 +160,16 @@ cd android
 gradlew :app:testDebugUnitTest
 gradlew :app:assembleRelease
 ```
+### Superonline / SNI müdahalesi
+
+Türk ISS'leri Discord TLS el sıkışmasını SNI'ye göre geciktirebiliyor (aynı IP: `discord.com` 2–6 s, başka SNI 40 ms).
+Kurulum bunu ölçer ve gerekiyorsa **DPI (TLS parçalama)** motorunu seçer; elle geçmek için:
+
+```bat
+dist\WarpCord.exe --mode dpi
+```
+
+Ölçüm (Superonline, bu depo): doğrudan >20 s · parçalı 141 ms · WARP 3000 ms · **DPI 84 ms**. DPI modunda IP gizlenmez.
 ## Sürümler
 
 - **v2.0** — tek tık, Python'suz, uç otomatik seçimi, WARP engelliyse DPI motoru.

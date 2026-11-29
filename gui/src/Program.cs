@@ -42,6 +42,17 @@ namespace WarpCord
             }
             if (cli.UseEmbeddedEngine) Paths.ForceEmbedded();
             if (cli.RepoRoot != null) Paths.OverrideRepo(cli.RepoRoot);
+            if (!string.IsNullOrEmpty(cli.SetupMode))
+            {
+                ConsoleIo.UseUtf8();
+                string mode = cli.SetupMode.ToLowerInvariant();
+                if (mode != "auto" && mode != "warp" && mode != "dpi") { Console.Error.WriteLine("mod: auto|warp|dpi"); return 2; }
+                string script = Paths.InstallScript;
+                if (script == null) { Console.Error.WriteLine("install.ps1 bulunamadi"); return 2; }
+                string output = ScriptHost.Run(script, "-Mode " + mode + " -Force", 900000);
+                Console.WriteLine(output.Trim());
+                return 0;
+            }
             if (!string.IsNullOrEmpty(cli.SacAction))
             {
                 ConsoleIo.UseUtf8();

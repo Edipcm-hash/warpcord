@@ -16,6 +16,7 @@ namespace WarpCord
         public bool InstallApp;
         public bool UninstallApp;
         public string SacAction;
+        public string SetupMode;
         public string RepoRoot;
         public bool Demo;
         public string RunAction;
@@ -53,6 +54,9 @@ namespace WarpCord
                             }
                             else throw new ArgumentException("--size WxH biçiminde olmalı, örn: 1000x760");
                         }
+                        break;
+                    case "--mode":
+                        options.SetupMode = Next(args, ref i, "--mode");
                         break;
                     case "--sac":
                         options.SacAction = Next(args, ref i, "--sac");
