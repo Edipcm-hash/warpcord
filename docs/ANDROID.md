@@ -46,6 +46,14 @@ SONUC: DPI (tls_record_fragment) calisiyor, Discord API 200.
 ```
 
 Yani parçalama TLS el sıkışmasını bozmuyor, API 200 dönüyor; aynı kural libbox içinde de çalışıyor.
+### 0.6.5 — Otomatik modu artık WARP'ın engellendiğini öğreniyor
+Hatta WARP el sıkışması çıkamıyorsa (Superonline/TT tipi DPI) Otomatik mod bunu fark edip DPI'ya geçer:
+
+- `WarpBlockDetector` (3 test): motor günlüğündeki `failed to send handshake`, `handshake initiation`, `no recent network activity` satırlarını arar.
+- Servis, tünel açıldıktan ~10 sn sonra `filesDir/singbox.log` sonunu bir kez tarar ve sonucu `warpBlocked` akışıyla duyurur.
+- Otomatik mod: bayrak gelirse **DPI'ya geçer** ve `warpBlocked` kalıcılaşır; sonraki bağlantılarda doğrudan DPI kullanılır. "Onar" bayrağı sıfırlar.
+- WARP elle seçilmişse bilgi bandı: "WARP bu hatta engelli — DPI modunu seç".
+- Sürüm 6.6.5 (code 20), 78 test.
 ### 0.6.4 — yanlış alarmlar kaldırıldı
 Kullanıcı "her şey çalışıyor ama iki uyarı çıkıyor" dedi; ikisi de ölçüm hatasıydı:
 

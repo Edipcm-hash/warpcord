@@ -39,6 +39,11 @@ class AccountStore(context: Context) {
         get() = prefs.getString(KEY_MODE, "auto") ?: "auto"
         set(value) = prefs.edit().putString(KEY_MODE, value).apply()
 
+    /** True once the engine proved that WARP handshakes fail on this line. */
+    var warpBlocked: Boolean
+        get() = prefs.getBoolean(KEY_WARP_BLOCKED, false)
+        set(value) = prefs.edit().putBoolean(KEY_WARP_BLOCKED, value).apply()
+
     var autoConnect: Boolean
         get() = prefs.getBoolean(KEY_AUTO, false)
         set(value) = prefs.edit().putBoolean(KEY_AUTO, value).apply()
@@ -66,6 +71,7 @@ class AccountStore(context: Context) {
         const val KEY_LATENCY = "latency"
         const val KEY_AUTO = "autoConnect"
         const val KEY_MODE = "tunnelMode"
+        const val KEY_WARP_BLOCKED = "warpBlocked"
         const val KEY_SCOPE_DISCORD = "scopeDiscord"
         const val KEY_SCOPE_BROWSERS = "scopeBrowsers"
         const val KEY_SCOPE_INIT = "scopeInitialised"

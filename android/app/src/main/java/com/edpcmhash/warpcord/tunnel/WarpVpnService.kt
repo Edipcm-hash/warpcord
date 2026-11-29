@@ -63,8 +63,11 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
 
         private val _state = MutableStateFlow(TunnelState.DOWN)
         private val _traffic = MutableStateFlow(Traffic(0, 0))
+        private val _warpBlocked = MutableStateFlow(false)
         val state: StateFlow<TunnelState> = _state.asStateFlow()
         val traffic: StateFlow<Traffic> = _traffic.asStateFlow()
+        /** Turns true when the engine log proves WARP handshakes cannot leave. */
+        val warpBlocked: StateFlow<Boolean> = _warpBlocked.asStateFlow()
 
         @Volatile
         var lastError: String? = null
@@ -163,6 +166,7 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
     }
 
     private var trafficLogged = false
+    private var warpChecked = false
 
     private fun startTraffic() {
         trafficJob?.cancel()
@@ -187,11 +191,28 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
         }
     }
 
+    /**
+     * The engine writes handshake failures to filesDir/singbox.log (we pass it as
+     * log.output). If those lines appear, WARP cannot leave this line and auto mode
+     * should use DPI instead of pretending to be connected.
+     */
+    private fun detectBlockedWarp() {
+        val log = java.io.File(filesDir, "singbox.log")
+        if (!log.exists()) return
+        val tail = runCatching { log.readLines().takeLast(120).joinToString("\n") }.getOrNull().orEmpty()
+        if (tail.isEmpty()) return
+        val blocked = WarpBlockDetector.isBlocked(tail)
+        if (blocked) {
+            AppLog.warn("motor: WARP el sıkışması çıkamıyor (hat engelli)")
+            _warpBlocked.value = true
+        }
+    }
     private fun stopTraffic() {
         trafficJob?.cancel()
         trafficJob = null
         tracker = null
         _traffic.value = Traffic(0, 0)
+        _warpBlocked.value = false
     }
 
     private fun closeTunFd() {

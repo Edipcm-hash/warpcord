@@ -100,6 +100,25 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         viewModelScope.launch {
+            WarpVpnService.warpBlocked.collect { blocked ->
+                if (!blocked) return@collect
+                store.warpBlocked = true
+                if (store.mode != "auto") {
+                    _state.update { it.copy(message = "WARP bu hatta engelli — DPI modunu seç") }
+                }
+                if (store.mode == "auto" && !autoSwitched) {
+                    autoSwitched = true
+                    AppLog.warn("otomatik: WARP bu hatta engelli, DPI moduna geçiliyor")
+                    _state.update { it.copy(message = "WARP engelli: DPI moduna geçildi") }
+                    sendStop()
+                    hardStop()
+                    delay(1200)
+                    connect()
+                }
+            }
+        }
+
+        viewModelScope.launch {
             WarpVpnService.traffic.collect { traffic ->
                 _state.update { it.copy(rx = traffic.downlink, tx = traffic.uplink, rxTrafficConnections = traffic.connections) }
             }
@@ -212,7 +231,8 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
             AppLog.info("kapsam: ${TunnelScope.describe(resolution)}")
 
             val logFile = java.io.File(getApplication<Application>().filesDir, "singbox.log")
-            val requested = if (autoSwitched) "dpi" else store.mode
+            val warpKnownBlocked = store.warpBlocked && store.mode == "auto"
+            val requested = if (autoSwitched || warpKnownBlocked) "dpi" else store.mode
             var config: String
             var account: WarpAccount? = null
             if (requested == "dpi") {
@@ -289,6 +309,7 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             AppLog.header("Onarım")
             autoSwitched = false
+            store.warpBlocked = false
             sendStop()
             delay(400)
             store.clearAccount()
