@@ -130,10 +130,10 @@ namespace WarpCord
         {
             switch (state)
             {
-                case TrayState.Healthy: return Color.FromArgb(255, 0x34, 0xD3, 0x99);
-                case TrayState.Problem: return Color.FromArgb(255, 0xF8, 0x71, 0x71);
-                case TrayState.Busy: return Color.FromArgb(255, 0x22, 0xD3, 0xEE);
-                default: return Color.FromArgb(255, 0x66, 0x70, 0x8C);
+                case TrayState.Healthy: return Color.FromArgb(255, 0xF2, 0xF2, 0xF2);
+                case TrayState.Problem: return Color.FromArgb(255, 0xFF, 0x55, 0x55);
+                case TrayState.Busy: return Color.FromArgb(255, 0xA8, 0xA8, 0xA8);
+                default: return Color.FromArgb(255, 0x6B, 0x6B, 0x6B);
             }
         }
 
@@ -146,18 +146,37 @@ namespace WarpCord
                     graphics.SmoothingMode = SmoothingMode.AntiAlias;
                     graphics.Clear(Color.Transparent);
 
-                    using (GraphicsPath shape = RoundedRect(new Rectangle(1, 1, 30, 30), 8))
-                    using (var fill = new SolidBrush(Color.FromArgb(255, 12, 15, 25)))
-                    using (var border = new Pen(Color.FromArgb(255, 42, 50, 76), 1.6f))
+                    using (GraphicsPath shape = RoundedRect(new Rectangle(1, 1, 30, 30), 4))
+                    using (var fill = new SolidBrush(Color.FromArgb(255, 5, 5, 5)))
+                    using (var border = new Pen(Color.FromArgb(255, 58, 58, 58), 1.2f))
                     {
                         graphics.FillPath(fill, shape);
                         graphics.DrawPath(border, shape);
                     }
 
+                    // 5x5 pixel "W", the same mark as the window logo
+                    graphics.SmoothingMode = SmoothingMode.None;
+                    float cell = 3.4f;
+                    float ox = 8.5f, oy = 9.5f;
+                    int[,] glyph = new int[,]
+                    {
+                        { 1,0,0,0,1 },
+                        { 1,0,0,0,1 },
+                        { 1,0,1,0,1 },
+                        { 1,1,0,1,1 },
+                        { 1,0,0,0,1 }
+                    };
+                    using (var ink = new SolidBrush(Color.FromArgb(255, 242, 242, 242)))
+                    {
+                        for (int row = 0; row < 5; row++)
+                            for (int col = 0; col < 5; col++)
+                                if (glyph[row, col] == 1)
+                                    graphics.FillRectangle(ink, ox + col * cell, oy + row * cell, cell, cell);
+                    }
+
+                    // state square in the corner: white = ok, red = problem, grey = busy
                     using (var dot = new SolidBrush(ToneFor(state)))
-                        graphics.FillEllipse(dot, 9, 9, 14, 14);
-                    using (var highlight = new SolidBrush(Color.FromArgb(80, 255, 255, 255)))
-                        graphics.FillEllipse(highlight, 11, 10, 6, 5);
+                        graphics.FillRectangle(dot, 22, 22, 6, 6);
                 }
 
                 IntPtr handle = bitmap.GetHicon();

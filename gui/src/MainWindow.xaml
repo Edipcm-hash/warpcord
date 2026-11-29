@@ -3,9 +3,10 @@
       xmlns:local="clr-namespace:WarpCord;assembly=WarpCord"
       x:Name="Root">
 
-    <Border x:Name="RootBorder" BorderBrush="#FF232A40" BorderThickness="1" Background="{StaticResource BgBrush}">
+    <Border x:Name="RootBorder" BorderBrush="#FF2A2A2A" BorderThickness="1" Background="{StaticResource BgBrush}">
         <Grid>
-            <Grid.RowDefinitions>
+            <Grid>
+                <Grid.RowDefinitions>
                 <RowDefinition Height="46"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="34"/>
@@ -60,14 +61,14 @@
                 <StackPanel Grid.Row="0">
                     <!-- Smart App Control blocks unsigned binaries; hidden unless it is on -->
                     <Border x:Name="SacBanner" Visibility="Collapsed" CornerRadius="12" Margin="0,0,0,12"
-                            Padding="14,11" Background="#14FBBF24" BorderBrush="#38FBBF24" BorderThickness="1">
+                            Padding="14,11" Background="#14FFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="SacBannerText" VerticalAlignment="Center" FontSize="12.5"
-                                       TextWrapping="Wrap" Foreground="#FFF2D08A"
+                                       TextWrapping="Wrap" Foreground="#FFE8E8E8"
                                        Text="Smart App Control açık: imzasız bileşenler bu makinede engellenir."/>
                             <Button x:Name="SacHelpBtn" Grid.Column="1" Style="{StaticResource GhostButton}"
                                     Content="Nasıl kapatılır?" Height="32" Margin="14,0,0,0" Padding="14,0"/>
@@ -76,14 +77,14 @@
 
                     <!-- elevation hint, hidden unless the UI is not elevated -->
                     <Border x:Name="AdminBanner" Visibility="Collapsed" CornerRadius="12" Margin="0,8,0,12"
-                            Padding="14,11" Background="#14FBBF24" BorderBrush="#38FBBF24" BorderThickness="1">
+                            Padding="14,11" Background="#14FFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="AdminBannerText" VerticalAlignment="Center" FontSize="12.5"
-                                       TextWrapping="Wrap" Foreground="#FFF2D08A"
+                                       TextWrapping="Wrap" Foreground="#FFE8E8E8"
                                        Text="Kurulum ve onarım için yönetici hakları gerekiyor."/>
                             <Button x:Name="AdminFixBtn" Grid.Column="1" Style="{StaticResource GhostButton}"
                                     Content="Yönetici olarak yeniden başlat" Height="32" Margin="14,0,0,0" Padding="14,0"/>
@@ -92,14 +93,14 @@
 
                     <!-- network changed, hidden until the adapter list changes -->
                     <Border x:Name="NetworkBanner" Visibility="Collapsed" CornerRadius="12" Margin="0,8,0,12"
-                            Padding="14,11" Background="#1422D3EE" BorderBrush="#3822D3EE" BorderThickness="1">
+                            Padding="14,11" Background="#10FFFFFF" BorderBrush="#3AFFFFFF" BorderThickness="1">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="NetworkBannerText" VerticalAlignment="Center" FontSize="12.5"
-                                       TextWrapping="Wrap" Foreground="#FFA5E7F5"
+                                       TextWrapping="Wrap" Foreground="#FFDCDCDC"
                                        Text="Ağ değişti: DNS ve tünel yenilenmeli."/>
                             <Button x:Name="NetworkFixBtn" Grid.Column="1" Style="{StaticResource GhostButton}"
                                     Content="Yeniden Bağlan" Height="32" Margin="14,0,0,0" Padding="14,0"/>
@@ -132,19 +133,20 @@
                                         <Image x:Name="HeroLogo" Width="62" Height="62" VerticalAlignment="Top"
                                                RenderOptions.BitmapScalingMode="HighQuality">
                                             <Image.Effect>
-                                                <DropShadowEffect Color="#FF22D3EE" BlurRadius="30" ShadowDepth="0"
+                                                <DropShadowEffect Color="#FFF2F2F2" BlurRadius="30" ShadowDepth="0"
                                                                   Opacity="0.45"/>
                                             </Image.Effect>
                                         </Image>
                                         <StackPanel Grid.Column="1" Margin="15,0,0,0" VerticalAlignment="Top">
-                                            <TextBlock Style="{StaticResource H1}" Text="WarpCord"/>
+                                            <TextBlock Style="{StaticResource Faint}" Text="[ SYS::WARPCORD ]" Margin="0,0,0,2"/>
+                                            <TextBlock x:Name="HeroTitle" Style="{StaticResource H1}" Text="WarpCord"/>
                                             <TextBlock Style="{StaticResource Subtle}" Margin="0,2,0,0"
                                                        Text="Sadece Discord trafiği tünele girer, geri kalan her şey doğrudan gider."/>
                                         </StackPanel>
                                     </Grid>
 
                                     <Border x:Name="StatusPill" Style="{StaticResource Pill}" Margin="0,17,0,0"
-                                            Background="#14FFFFFF" BorderBrush="#22FFFFFF">
+                                            Background="#14FFFFFF" BorderBrush="#33FFFFFF">
                                         <StackPanel Orientation="Horizontal">
                                             <Ellipse x:Name="StatusDot" Width="7" Height="7" VerticalAlignment="Center"
                                                      Fill="{StaticResource TextFaintBrush}"/>
@@ -257,7 +259,7 @@
 
 
                             <Border x:Name="InfoCard" Grid.Row="1" Style="{StaticResource Card}" Margin="0,12,0,0"
-                                    Padding="18,15,18,11" Background="#FF0D1019">
+                                    Padding="18,15,18,11" Background="#FF0B0B0B">
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
@@ -272,7 +274,7 @@
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <Border Width="21" Height="21" CornerRadius="11" Background="#1A22D3EE"
+                                            <Border Width="21" Height="21" CornerRadius="11" Background="#1AF2F2F2"
                                                     VerticalAlignment="Top" Margin="0,1,0,0">
                                                 <TextBlock Text="1" FontSize="10.5" FontWeight="SemiBold"
                                                            Foreground="{StaticResource CyanBrush}"
@@ -290,7 +292,7 @@
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <Border Width="21" Height="21" CornerRadius="11" Background="#1AA78BFA"
+                                            <Border Width="21" Height="21" CornerRadius="11" Background="#1AC9C9C9"
                                                     VerticalAlignment="Top" Margin="0,1,0,0">
                                                 <TextBlock Text="2" FontSize="10.5" FontWeight="SemiBold"
                                                            Foreground="{StaticResource VioletBrush}"
@@ -308,7 +310,7 @@
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <Border Width="21" Height="21" CornerRadius="11" Background="#1A34D399"
+                                            <Border Width="21" Height="21" CornerRadius="11" Background="#1AEAEAEA"
                                                     VerticalAlignment="Top" Margin="0,1,0,0">
                                                 <TextBlock Text="3" FontSize="10.5" FontWeight="SemiBold"
                                                            Foreground="{StaticResource GreenBrush}"
@@ -435,7 +437,7 @@
                                     </Border>
                                     <Border x:Name="RunPill" Grid.Column="1" Style="{StaticResource Pill}" Margin="10,0,0,0"
                                             HorizontalAlignment="Left"
-                                            Padding="8,2,9,2" Background="#12FFFFFF" BorderBrush="#22FFFFFF" Visibility="Collapsed">
+                                            Padding="8,2,9,2" Background="#10FFFFFF" BorderBrush="#33FFFFFF" Visibility="Collapsed">
                                         <StackPanel Orientation="Horizontal">
                                             <Ellipse x:Name="RunPillDot" Width="5" Height="5" VerticalAlignment="Center"
                                                      Fill="{StaticResource CyanBrush}"/>
@@ -461,7 +463,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <Grid x:Name="Spinner" Width="13" Height="13" VerticalAlignment="Center">
-                                        <Ellipse Width="13" Height="13" Stroke="#22FFFFFF" StrokeThickness="2"/>
+                                        <Ellipse Width="13" Height="13" Stroke="#33FFFFFF" StrokeThickness="2"/>
                                         <Path Data="M 6.5,0 A 6.5,6.5 0 0 1 13,6.5" Stroke="{StaticResource CyanBrush}"
                                               StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                               RenderTransformOrigin="0.5,0.5">
@@ -499,7 +501,7 @@
             </Grid>
 
             <!-- ======================================================= statusbar -->
-            <Border Grid.Row="2" Background="#FF0B0E19" BorderBrush="{StaticResource StrokeBrush}"
+            <Border Grid.Row="2" Background="#FF050505" BorderBrush="{StaticResource StrokeBrush}"
                     BorderThickness="0,1,0,0">
                 <Grid Margin="16,0">
                     <Grid.ColumnDefinitions>
@@ -527,6 +529,10 @@
                     </StackPanel>
                 </Grid>
             </Border>
+                    </Grid>
+
+            <!-- CRT scanlines sit above everything but never eat clicks -->
+            <Rectangle Fill="{StaticResource ScanlineBrush}" IsHitTestVisible="False" Opacity="0.55"/>
         </Grid>
     </Border>
 </Grid>

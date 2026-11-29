@@ -6,6 +6,6 @@ namespace WarpCord
     internal static class AppInfo
     {
         public const string Name = "WarpCord";
-        public const string Version = "5.2.0";
+        public const string Version = "5.3.0";
     }
 }

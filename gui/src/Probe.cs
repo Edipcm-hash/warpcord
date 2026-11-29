@@ -58,6 +58,7 @@ namespace WarpCord
         public long ApiMs;
         public string ApiText = "—";
         public string PublicIp;
+        public string IspName = "—";
 
         public bool Healthy;
         public string Error;
@@ -127,6 +128,31 @@ namespace WarpCord
                 snap.ApiText = _cache.ApiText;
                 snap.PublicIp = _cache.PublicIp;
             }
+
+            if (!string.IsNullOrEmpty(snap.PublicIp) && (_ispCache == null || (DateTime.Now - _ispCachedAt).TotalHours > 6))
+            {
+                try
+                {
+                    string body = await Http.GetStringAsync("https://ipwho.is/" + snap.PublicIp);
+                    object node = Json.Parse(body);
+                    if (Json.Bool(node, false, "success"))
+                    {
+                        object connection = Json.Get(node, "connection");
+                        string isp = Json.Str(connection, "isp");
+                        string asn = Json.Str(connection, "asn");
+                        if (!string.IsNullOrEmpty(isp))
+                        {
+                            _ispCache = (string.IsNullOrEmpty(asn) ? "" : asn + " · ") + isp;
+                            _ispCachedAt = DateTime.Now;
+                        }
+                    }
+                }
+                catch
+                {
+                    // the provider name is a nicety; never block the probe on it
+                }
+            }
+            snap.IspName = string.IsNullOrEmpty(_ispCache) ? "—" : _ispCache;
 
             snap.Healthy = snap.Installed && snap.SingBoxRunning && snap.DnsOk && snap.ApiOk &&
                            (!snap.DpiMode || snap.FragRunning);
@@ -273,7 +299,12 @@ namespace WarpCord
         }
 
         // ----------------------------------------------------------- network --
-        private static async Task NetworkAsync(Snapshot snap, bool publicIp)
+        // Cached for six hours: the ISP does not change between probes, and this
+    // keeps the third-party lookup to a handful of requests per day.
+    private static string _ispCache;
+    private static DateTime _ispCachedAt = DateTime.MinValue;
+
+    private static async Task NetworkAsync(Snapshot snap, bool publicIp)
         {
             snap.NetworkChecked = true;
 
@@ -353,6 +384,31 @@ namespace WarpCord
             {
                 snap.PublicIp = _cache.PublicIp;
             }
+
+            if (!string.IsNullOrEmpty(snap.PublicIp) && (_ispCache == null || (DateTime.Now - _ispCachedAt).TotalHours > 6))
+            {
+                try
+                {
+                    string body = await Http.GetStringAsync("https://ipwho.is/" + snap.PublicIp);
+                    object node = Json.Parse(body);
+                    if (Json.Bool(node, false, "success"))
+                    {
+                        object connection = Json.Get(node, "connection");
+                        string isp = Json.Str(connection, "isp");
+                        string asn = Json.Str(connection, "asn");
+                        if (!string.IsNullOrEmpty(isp))
+                        {
+                            _ispCache = (string.IsNullOrEmpty(asn) ? "" : asn + " · ") + isp;
+                            _ispCachedAt = DateTime.Now;
+                        }
+                    }
+                }
+                catch
+                {
+                    // the provider name is a nicety; never block the probe on it
+                }
+            }
+            snap.IspName = string.IsNullOrEmpty(_ispCache) ? "—" : _ispCache;
         }
 
         /// <summary>Live bytes from the localhost Clash API (sing-box), if exposed.</summary>

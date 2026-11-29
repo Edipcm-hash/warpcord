@@ -54,14 +54,14 @@ namespace WarpCord
     /// <summary>Fixed colours used by the live status widget.</summary>
     internal static class Palette
     {
-        public static readonly SolidColorBrush Green = Make(0x34, 0xD3, 0x99);
-        public static readonly SolidColorBrush Amber = Make(0xFB, 0xBF, 0x24);
-        public static readonly SolidColorBrush Red = Make(0xF8, 0x71, 0x71);
-        public static readonly SolidColorBrush Cyan = Make(0x22, 0xD3, 0xEE);
-        public static readonly SolidColorBrush Violet = Make(0xA7, 0x8B, 0xFA);
-        public static readonly SolidColorBrush Faint = Make(0x66, 0x70, 0x8C);
-        public static readonly SolidColorBrush Dim = Make(0x98, 0xA2, 0xBC);
-        public static readonly SolidColorBrush Text = Make(0xE9, 0xED, 0xF9);
+        public static readonly SolidColorBrush Green = Make(0xEA, 0xEA, 0xEA);
+        public static readonly SolidColorBrush Amber = Make(0xB4, 0xB4, 0xB4);
+        public static readonly SolidColorBrush Red = Make(0xFF, 0x55, 0x55);
+        public static readonly SolidColorBrush Cyan = Make(0xF2, 0xF2, 0xF2);
+        public static readonly SolidColorBrush Violet = Make(0xC9, 0xC9, 0xC9);
+        public static readonly SolidColorBrush Faint = Make(0x6B, 0x6B, 0x6B);
+        public static readonly SolidColorBrush Dim = Make(0xA8, 0xA8, 0xA8);
+        public static readonly SolidColorBrush Text = Make(0xF2, 0xF2, 0xF2);
         public static readonly SolidColorBrush White = Make(0xFF, 0xFF, 0xFF);
 
         public static SolidColorBrush Make(byte r, byte g, byte b)

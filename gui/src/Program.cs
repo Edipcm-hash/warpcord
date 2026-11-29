@@ -109,8 +109,9 @@ namespace WarpCord
             catch (Exception ex)
             {
                 CrashLog.Write(ex);
-                MessageBox.Show("Tema yüklenemedi:\n\n" + ex.Message, "WarpCord",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                if (cli.Render == null && string.IsNullOrEmpty(cli.RunAction))
+                    MessageBox.Show("Tema yüklenemedi:\n\n" + ex.Message, "WarpCord",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
                 return 3;
             }
 
@@ -154,8 +155,9 @@ namespace WarpCord
             catch (Exception ex)
             {
                 CrashLog.Write(ex);
-                MessageBox.Show("Arayüz yüklenemedi:\n\n" + ex.Message, "WarpCord",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                if (cli.Render == null && string.IsNullOrEmpty(cli.RunAction))
+                    MessageBox.Show("Arayüz yüklenemedi:\n\n" + ex.Message, "WarpCord",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
                 return 4;
             }
 

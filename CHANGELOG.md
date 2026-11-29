@@ -1,7 +1,15 @@
 # Değişiklik günlüğü
 
-Sürüm notlarının depodaki kopyası. Ayrıntılı sürümler: [v5.2.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.2.0) · [v5.1.2](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.2) · [v5.1.1](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.1) · [v5.1.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.0) · [v5.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.0.0) · [v4.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v4.0.0) · [v3.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v3.0.0) · [v2.5.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v2.5.0)
+Sürüm notlarının depodaki kopyası. Ayrıntılı sürümler: [v5.3.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.3.0) · [v5.2.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.2.0) · [v5.1.2](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.2) · [v5.1.1](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.1) · [v5.1.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.1.0) · [v5.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v5.0.0) · [v4.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v4.0.0) · [v3.0.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v3.0.0) · [v2.5.0](https://github.com/Edipcm-hash/warpcord/releases/tag/v2.5.0)
 
+## Arayüz 5.3.0 — siyah-beyaz terminal teması + sağlayıcı bilgisi
+
+- **Yeni arayüz**: koyu lacivert/mor yerine **siyah-beyaz, monospace, ASCII/piksel** bir terminal görünümü. Keskin köşeler, 1 px çerçeveler, CRT tarama çizgileri, ters video durum etiketi (sorun = beyaz zemin/siyah yazı).
+- **Glitch**: durum değişince başlık kısa süreliğine bozuk karakterlerle titreşir (render/test modunda kapalı).
+- **Yeni logo**: 9×9 piksel "W", ince bir "yırtılma" efektiyle; .ico, 256/64/32/16 px ve tepsi simgesi (piksel W + durum karesi) yenilendi.
+- **Sağlayıcı satırı**: canlı durumda `Sağlayıcı` alanı — genel IP üzerinden ASN + ISS adı (ipwho.is, 6 saat önbellek). Örnek: `9121 · Turk Telekomünikasyon Anonim Sirketi`.
+- Tüm özellikler korunuyor: mod motoru, gelişmiş panel, uçlar, günlük sekmeleri, hazırlık taraması, güncelleme, kurulum/kaldırma, SAC modu.
+- `--selftest` 74/74, `--smoke` temiz; belge ekran görüntüleri yeni temayla yenilendi.
 ## Arayüz 5.2.0 — Superonline / SNI müdahalesi
 
 Türk ISS'leri (ör. Superonline) Discord TLS el sıkışmasını **SNI'ye göre** geciktiriyor: aynı IP'ye `discord.com` SNI ile 2–6 s, `cloudflare.com` SNI ile 36–40 ms. Bu sürüm ölçüp doğru motoru seçiyor.

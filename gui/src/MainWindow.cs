@@ -81,6 +81,7 @@ namespace WarpCord
         private Image _titleLogo;
         private Image _heroLogo;
         private TextBlock _statusText;
+        private TextBlock _heroTitle;
         private TextBlock _statusDetail;
         private TextBlock _updatedText;
         private TextBlock _runPillText;
@@ -206,6 +207,7 @@ namespace WarpCord
             _statusPill = N<Border>("StatusPill");
             _statusDot = N<Ellipse>("StatusDot");
             _statusText = N<TextBlock>("StatusText");
+            _heroTitle = N<TextBlock>("HeroTitle");
             _statusDetail = N<TextBlock>("StatusDetail");
             _primary = N<Button>("PrimaryButton");
             _statusBtn = N<Button>("StatusBtn");
@@ -296,6 +298,7 @@ namespace WarpCord
             AddRow("dns", "DNS");
             AddRow("adapterdns", L10n.T("DNS sunucusu"));
             AddRow("ipv6", L10n.T("IPv6"));
+            AddRow("isp", L10n.T("Sağlayıcı"));
             AddRow("api", "Discord API");
             AddRow("voice", L10n.T("Ses (UDP)"));
             AddRow("traffic", L10n.T("Trafik"));
@@ -691,7 +694,7 @@ namespace WarpCord
 
         private void StateNotInstalled(Snapshot s)
         {
-            SetPill(L10n.T("KURULU DEĞİL"), Color.FromRgb(0x66, 0x70, 0x8C));
+            SetPill(L10n.T("KURULU DEĞİL"), PillTone.Idle);
             _statusDetail.Text = L10n.P(
                 "WarpCord bu bilgisayarda kurulu değil. Kurulum: ücretsiz WARP cihazı kaydedilir, uçlar denenir, " +
                 "çalışan motor seçilir ve tünel açılır.\nİlk kurulum 1–2 dakika sürer.");
@@ -699,7 +702,7 @@ namespace WarpCord
 
         private void StateHealthy(Snapshot s)
         {
-            SetPill(L10n.T("SAĞLIKLI"), Color.FromRgb(0x34, 0xD3, 0x99));
+            SetPill(L10n.T("SAĞLIKLI"), PillTone.Ok);
             string endpoint = s.DpiMode
                 ? " · proxy portu " + s.FragPort + " · SNI parcalama"
                 : (string.IsNullOrEmpty(s.EndpointAddress) ? "" : " · uç " + s.EndpointAddress + ":" + s.EndpointPort);
@@ -709,7 +712,7 @@ namespace WarpCord
 
         private void StateProblem(Snapshot s)
         {
-            SetPill(L10n.T("SORUN VAR"), Color.FromRgb(0xF8, 0x71, 0x71));
+            SetPill(L10n.T("SORUN VAR"), PillTone.Problem);
             var reasons = new List<string>();
             if (!s.SingBoxRunning) reasons.Add(L10n.T("sing-box çalışmıyor"));
             if (s.DpiMode && !s.FragRunning) reasons.Add(L10n.T("DPI proxy çalışmıyor"));
@@ -724,22 +727,84 @@ namespace WarpCord
                                  ".\nOnar düğmesi bozulan parçayı kendisi düzeltir.");
         }
 
-        private void SetPill(string text, Color color)
+        private enum PillTone { Idle, Ok, Problem }
+
+        private readonly DispatcherTimer _glitchTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(45) };
+        private int _glitchFrame;
+
+        private void SetPill(string text, PillTone tone)
         {
-            var solid = new SolidColorBrush(color);
+            bool changed = _statusText.Text != text;
+
+            Color foreground;
+            Color border;
+            Color background;
+            switch (tone)
+            {
+                case PillTone.Ok:
+                    foreground = Color.FromRgb(0xF2, 0xF2, 0xF2);
+                    border = Color.FromArgb(0x88, 0xF2, 0xF2, 0xF2);
+                    background = Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF);
+                    break;
+                case PillTone.Problem:
+                    // inverse video: black on white, like a terminal alarm
+                    foreground = Color.FromRgb(0x05, 0x05, 0x05);
+                    border = Color.FromRgb(0xF2, 0xF2, 0xF2);
+                    background = Color.FromRgb(0xF2, 0xF2, 0xF2);
+                    break;
+                default:
+                    foreground = Color.FromRgb(0xA8, 0xA8, 0xA8);
+                    border = Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF);
+                    background = Color.FromRgb(0x0B, 0x0B, 0x0B);
+                    break;
+            }
+
+            var solid = new SolidColorBrush(foreground);
             solid.Freeze();
-            var background = new SolidColorBrush(Color.FromArgb(0x16, color.R, color.G, color.B));
-            background.Freeze();
-            var border = new SolidColorBrush(Color.FromArgb(0x38, color.R, color.G, color.B));
-            border.Freeze();
+            var edge = new SolidColorBrush(border);
+            edge.Freeze();
+            var fill = new SolidColorBrush(background);
+            fill.Freeze();
 
             _statusText.Text = text;
             _statusText.Foreground = solid;
+            _statusPill.BorderBrush = edge;
+            _statusPill.Background = fill;
             _statusDot.Fill = solid;
-            _statusPill.Background = background;
-            _statusPill.BorderBrush = border;
+
+            if (changed) GlitchTitle();
         }
 
+        /// <summary>Brief character scramble on the title, like a broken terminal.</summary>
+        internal static bool RenderMode;
+
+        private void GlitchTitle()
+        {
+            if (_renderMode || RenderMode) return;
+            if (_heroTitle == null) return;
+            const string glyphs = "▓▒░#/%\\<>|_";
+            if (!_glitchTimer.IsEnabled)
+            {
+                _glitchTimer.Tick += delegate
+                {
+                    _glitchFrame++;
+                    if (_glitchFrame >= 7)
+                    {
+                        _glitchTimer.Stop();
+                        _heroTitle.Text = "WarpCord";
+                        return;
+                    }
+                    var random = new Random(_glitchFrame * 31 + Environment.TickCount);
+                    var chars = "WarpCord".ToCharArray();
+                    int edits = 2 + (_glitchFrame % 3);
+                    for (int i = 0; i < edits; i++)
+                        chars[random.Next(chars.Length)] = glyphs[random.Next(glyphs.Length)];
+                    _heroTitle.Text = new string(chars);
+                };
+            }
+            _glitchFrame = 0;
+            _glitchTimer.Start();
+        }
         private void UpdateRows(Snapshot s)
         {
             if (!s.Installed)
@@ -753,6 +818,7 @@ namespace WarpCord
                 Row("dns", s.DnsChecked ? s.DnsText : "—", s.DnsOk ? Palette.Green : Palette.Faint);
                 Row("adapterdns", "—", Palette.Faint);
                 Row("ipv6", s.Ipv6Enabled ? L10n.T("açık") : L10n.T("kapalı"), Palette.Faint);
+                Row("isp", string.IsNullOrEmpty(s.IspName) ? "—" : s.IspName, Palette.Faint);
                 Row("api", s.ApiChecked ? s.ApiText : "—", s.ApiOk ? Palette.Green : Palette.Faint);
                 Row("voice", "—", Palette.Faint);
                 Row("traffic", "—", Palette.Faint);
@@ -822,6 +888,7 @@ namespace WarpCord
                 adapterDns.Contains("1.1.1.1") ? Palette.Cyan : (adapterDns == "—" ? Palette.Faint : Palette.Dim));
             Row("ipv6", s.Ipv6Enabled ? L10n.T("açık") : L10n.T("kapalı"),
                 s.Ipv6Enabled ? Palette.Green : Palette.Amber);
+            Row("isp", string.IsNullOrEmpty(s.IspName) ? "—" : s.IspName, Palette.Dim);
             Row("api", s.ApiChecked ? s.ApiText : "—", s.ApiOk ? Palette.Green : Palette.Red);
             Row("voice", s.VoiceChecked ? s.VoiceText : "—", s.VoiceOk ? Palette.Green : Palette.Amber);
             Row("traffic", s.TrafficText, s.TrafficOk ? Palette.Dim : Palette.Faint);

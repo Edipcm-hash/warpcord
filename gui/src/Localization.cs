@@ -80,6 +80,7 @@ namespace WarpCord
             { "Dış IP", "Public IP" },
             { "DNS sunucusu", "DNS server" },
             { "IPv6", "IPv6" },
+            { "Sağlayıcı", "Provider" },
             { "Ses (UDP)", "Voice (UDP)" },
             { "Trafik", "Traffic" },
             { "Ana işlem", "Primary action" },
