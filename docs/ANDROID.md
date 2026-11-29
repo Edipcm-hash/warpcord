@@ -37,6 +37,14 @@ SONUC: yapilandirma gecerli (reserved'li ve reserved'siz).
 ```
 
 Doğrulananlar: `endpoints[0].type=wireguard` + `peers[0].reserved` (3 bayt), `inbounds[0].type=tun`/`auto_route`/`stack=gvisor`, `dns.servers` + `route.final=warp` + `hijack-dns`. IPv6 adresi eklenmiş varyant da geçti. Böylece şema hatası cihaza gitmeden yakalanıyor.
+### 0.5.6 — "Bağlantıyı kes" artık gerçekten kesiyor
+Şikâyet: kes denince tünel kapanmıyor, durum çubuğunda **anahtar (VPN) simgesi** kalıyordu. Üç neden vardı:
+
+1. **Servis kendini yeniden başlatıyordu**: `START_STICKY` + kayıtlı config yüzünden kes komutundan sonra servis tekrar ayağa kalkıp bağlanıyordu. Artık `ACTION_STOP` geldiğinde kayıtlı config **siliniyor** ve `START_NOT_STICKY` dönülüyor.
+2. **Tun arayüzü kapanmıyordu**: önce `libbox.close()` çağrılıyordu; bu bloklarsa `establish()` fd'si hiç kapanmıyor, VPN simgesi kalıyordu. Artık **önce fd kapatılıyor** (arayüz anında düşer), libbox kapatma **arka plan iş parçacığında** yapılıyor.
+3. **Arayüz yalan söylüyordu**: VM keser kesmez `IDLE` yapıyordu. Artık `DISCONNECTING` durumunda servisten `DOWN` bekleniyor; 5 sn içinde gelmezse `stopService()` ile zorlanıyor.
+
+`onDestroy` da fd'yi ve bildirimi temizliyor. Sürüm 6.5.3 (code 13), 61 test.
 ### 0.5.5 — motor günlüğü TANI raporunda
 - sing-box günlüğü artık `filesDir/singbox.log` dosyasına yazılıyor (`log.output`); **TANI** raporu bu dosyanın son 60 satırını `--- engine log ---` başlığı altında ekliyor.
 - Böylece cihazda el sıkışma/DNS/rota hataları (`endpoint/wireguard: failed to send handshake`, `dns: ...`) doğrudan rapora düşüyor; adb gerekmiyor.

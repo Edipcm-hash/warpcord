@@ -216,7 +216,8 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
             // a silent hang if it never starts.
             delay(12_000)
             if (_state.value.phase == Phase.CONNECTING) {
-                stopService()
+                sendStop()
+                hardStop()
                 fail("tünel 12 saniye içinde açılmadı")
             }
         }
@@ -225,7 +226,19 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
     fun disconnect() {
         viewModelScope.launch {
             _state.update { it.copy(phase = Phase.DISCONNECTING) }
-            stopService()
+            sendStop()
+            // Give the service a moment to tear the interface down; if it does not
+            // report DOWN, force it. Keeping the UI in DISCONNECTING makes a stuck
+            // tunnel visible instead of pretending we are idle.
+            for (attempt in 0 until 10) {
+                if (WarpVpnService.state.value == TunnelState.DOWN) break
+                delay(500)
+            }
+            if (WarpVpnService.state.value != TunnelState.DOWN) {
+                AppLog.warn("servis kapanmadı, zorla durduruluyor")
+                hardStop()
+                delay(500)
+            }
             store.connectedAt = 0L
             _state.update { it.copy(phase = Phase.IDLE, rx = 0, tx = 0, connectedAt = 0) }
         }
@@ -234,7 +247,7 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
     fun repair() {
         viewModelScope.launch {
             AppLog.header("Onarım")
-            stopService()
+            sendStop()
             delay(400)
             store.clearAccount()
             _state.update { it.copy(phase = Phase.IDLE, hasAccount = false, rx = 0, tx = 0) }
@@ -278,11 +291,17 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
         AppLog.error(text)
     }
 
-    private fun stopService() {
+    private fun sendStop() {
         val intent = Intent(getApplication(), WarpVpnService::class.java).apply {
             action = WarpVpnService.ACTION_STOP
         }
         runCatching { getApplication<Application>().startService(intent) }
+    }
+
+    private fun hardStop() {
+        runCatching {
+            getApplication<Application>().stopService(Intent(getApplication(), WarpVpnService::class.java))
+        }
     }
 
     private fun startMonitor() {

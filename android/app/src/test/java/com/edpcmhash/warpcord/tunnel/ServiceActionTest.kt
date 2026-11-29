@@ -15,6 +15,7 @@ class ServiceActionTest {
         assertFalse(plan.start)
         assertTrue(plan.stop)
         assertEquals("explicit stop", plan.reason)
+        assertTrue(plan.clearStorage)
     }
 
     @Test
@@ -39,6 +40,7 @@ class ServiceActionTest {
         assertFalse(plan.start)
         assertTrue(plan.stop)
         assertEquals("no configuration", plan.reason)
+        assertTrue(plan.clearStorage)
     }
 
     @Test

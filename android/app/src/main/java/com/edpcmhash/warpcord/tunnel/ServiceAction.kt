@@ -11,12 +11,15 @@ object ServiceAction {
         val stop: Boolean,
         val config: String,
         val include: String,
-        val reason: String
+        val reason: String,
+        val clearStorage: Boolean = false
     )
 
     fun resolve(action: String?, storedConfig: String?, storedInclude: String?): Plan {
         if (action == WarpVpnService.ACTION_STOP) {
-            return Plan(false, true, "", "", "explicit stop")
+            // Forget the configuration too, otherwise a START_STICKY restart would
+            // silently reconnect right after the user pressed disconnect.
+            return Plan(false, true, "", "", "explicit stop", clearStorage = true)
         }
 
         // Android restarts a START_STICKY service with a null intent after the
@@ -26,7 +29,7 @@ object ServiceAction {
         val include = storedInclude.orEmpty()
 
         if (config.isBlank()) {
-            return Plan(false, true, "", include, "no configuration")
+            return Plan(false, true, "", include, "no configuration", clearStorage = true)
         }
         return Plan(true, false, config, include, if (restored) "restored" else "start")
     }

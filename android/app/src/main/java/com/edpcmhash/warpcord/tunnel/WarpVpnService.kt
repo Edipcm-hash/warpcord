@@ -84,6 +84,16 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+
+        // Disconnect must be immediate and final: tear the interface down before
+        // touching libbox (close() can block) and drop the stored config so a
+        // sticky restart cannot reconnect.
+        if (intent?.action == ACTION_STOP) {
+            prefs.edit().clear().apply()
+            stopTunnel()
+            return START_NOT_STICKY
+        }
+
         val incoming = intent?.getStringExtra(EXTRA_CONFIG)
         if (!incoming.isNullOrBlank()) {
             prefs.edit()
@@ -97,6 +107,7 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
             prefs.getString(KEY_CONFIG, null),
             prefs.getString(KEY_INCLUDE, null)
         )
+        if (plan.clearStorage) prefs.edit().clear().apply()
         if (plan.stop) {
             if (plan.reason == "no configuration") AppLog.warn("libbox: yeniden başlatma için kayıt yok")
             stopTunnel()
@@ -176,30 +187,38 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
     }
 
     private fun stopTunnel() {
-        try {
-            server?.closeService()
-        } catch (ex: Exception) {
-            AppLog.warn("libbox kapatma: ${ex.message}")
-        }
-        try {
-            server?.close()
-        } catch (_: Exception) {
-        }
-        server = null
-        // Closing the descriptor is what removes the VPN interface; without it the
-        // system keeps routing DNS into a dead tunnel.
+        // 1) Remove the VPN interface first: closing the descriptor is what makes
+        //    the system drop the key icon, even if the engine's close() hangs.
         runCatching { tunDescriptor?.close() }
         tunDescriptor = null
         protectedOnce = false
+        _state.value = TunnelState.DOWN
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+
+        // 2) Stop the engine off the main thread so a slow native close cannot
+        //    keep the service alive.
+        val current = server
+        server = null
+        if (current != null) {
+            Thread {
+                runCatching { current.closeService() }
+                    .onFailure { AppLog.warn("libbox closeService: ${it.message}") }
+                runCatching { current.close() }
+                    .onFailure { AppLog.warn("libbox close: ${it.message}") }
+            }.apply { isDaemon = true }.start()
+        }
+
         stopTraffic()
         stopMonitor()
-        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
-        _state.value = TunnelState.DOWN
+        AppLog.info("tünel kapatıldı")
         stopSelf()
     }
 
     override fun onDestroy() {
+        runCatching { tunDescriptor?.close() }
+        tunDescriptor = null
         stopMonitor()
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
         super.onDestroy()
     }
 
