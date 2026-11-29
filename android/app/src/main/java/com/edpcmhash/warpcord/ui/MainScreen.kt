@@ -52,6 +52,7 @@ import com.edpcmhash.warpcord.log.LogLine
 import com.edpcmhash.warpcord.util.Format
 import com.edpcmhash.warpcord.warp.Phase
 import com.edpcmhash.warpcord.warp.WarpState
+import com.edpcmhash.warpcord.warp.WarpViewModel
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
@@ -97,6 +98,10 @@ fun MainScreen(
             Spacer(Modifier.height(12.dp))
 
             state.error?.let { ErrorBanner(it) }
+            if (state.warning == WarpViewModel.NO_DATA_WARNING && state.phase == Phase.CONNECTED) {
+                Spacer(Modifier.height(8.dp))
+                NoteBanner(t(language, "noData"), Palette.Amber)
+            }
             if (!state.discordInstalled && !state.includeBrowsers && !state.includeAll) {
                 Spacer(Modifier.height(8.dp))
                 NoteBanner(t(language, "discordMissing"), Palette.Amber)

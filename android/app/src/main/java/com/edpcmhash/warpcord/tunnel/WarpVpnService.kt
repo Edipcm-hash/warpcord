@@ -119,6 +119,13 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
     }
 
     private fun startTunnel(config: String, include: String) {
+        // Do not race a previous teardown: a reconnect right after disconnect used
+        // to hit a half-closed command server.
+        var waited = 0
+        while (closing && waited < 3000) {
+            Thread.sleep(50)
+            waited += 50
+        }
         includePackages = include.split(',').map { it.trim() }.filter { it.isNotEmpty() }
         _state.value = TunnelState.STARTING
         startForegroundNotification()
@@ -187,6 +194,7 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
     }
 
     private fun stopTunnel() {
+        closing = true
         // 1) Remove the VPN interface first: closing the descriptor is what makes
         //    the system drop the key icon, even if the engine's close() hangs.
         runCatching { tunDescriptor?.close() }
@@ -205,6 +213,7 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
                     .onFailure { AppLog.warn("libbox closeService: ${it.message}") }
                 runCatching { current.close() }
                     .onFailure { AppLog.warn("libbox close: ${it.message}") }
+                closing = false
             }.apply { isDaemon = true }.start()
         }
 
@@ -315,6 +324,7 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
     override fun usePlatformAutoDetectInterfaceControl(): Boolean = true
 
     private var protectedOnce = false
+    @Volatile private var closing = false
 
     override fun autoDetectInterfaceControl(fd: Int) {
         val ok = protect(fd)

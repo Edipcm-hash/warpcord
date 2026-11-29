@@ -37,6 +37,10 @@ SONUC: yapilandirma gecerli (reserved'li ve reserved'siz).
 ```
 
 Doğrulananlar: `endpoints[0].type=wireguard` + `peers[0].reserved` (3 bayt), `inbounds[0].type=tun`/`auto_route`/`stack=gvisor`, `dns.servers` + `route.final=warp` + `hijack-dns`. IPv6 adresi eklenmiş varyant da geçti. Böylece şema hatası cihaza gitmeden yakalanıyor.
+### 0.5.7 — "veri akmıyor" uyarısı ve yeniden bağlanma yarışı
+- `TunnelWatchdog`: tünel açık ama ilk **15 saniyede** hiç bayt geçmediyse arayüz sarı bir uyarı gösterir: "Tünel açık ama veri akmıyor — hat WARP'ı engelliyor olabilir." Böylece yeşil "BAĞLI" yanılsaması yerine gerçek durum görünür (5 test).
+- Bağlantı kesilirken yeniden bağlanma yarışı kapatıldı: kapatma sürerken `startTunnel` en fazla 3 sn bekler, yarım kapanmış komut sunucusuna bağlanmaz.
+- Sürüm 6.5.4 (code 14), 66 test.
 ### 0.5.6 — "Bağlantıyı kes" artık gerçekten kesiyor
 Şikâyet: kes denince tünel kapanmıyor, durum çubuğunda **anahtar (VPN) simgesi** kalıyordu. Üç neden vardı:
 

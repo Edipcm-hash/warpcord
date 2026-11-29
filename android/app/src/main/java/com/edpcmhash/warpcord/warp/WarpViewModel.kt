@@ -15,6 +15,7 @@ import com.edpcmhash.warpcord.log.AppLog
 import com.edpcmhash.warpcord.net.Prober
 import com.edpcmhash.warpcord.net.ReleaseInfo
 import com.edpcmhash.warpcord.tunnel.TunnelState
+import com.edpcmhash.warpcord.tunnel.TunnelWatchdog
 import com.edpcmhash.warpcord.tunnel.WarpVpnService
 import com.edpcmhash.warpcord.util.Versions
 import kotlinx.coroutines.Job
@@ -47,6 +48,7 @@ data class WarpState(
     val engineVersion: String = "libbox",
     val hasAccount: Boolean = false,
     val message: String? = null,
+    val warning: String? = null,
     val error: String? = null
 )
 
@@ -308,16 +310,33 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
         monitor?.cancel()
         monitor = viewModelScope.launch {
             var tick = 0
+            val startedAt = System.currentTimeMillis()
             while (_state.value.phase == Phase.CONNECTED) {
                 if (tick % 5 == 0) {
                     val latency = Prober.latency()
                     store.lastLatency = latency
                     _state.update { it.copy(latencyMs = latency) }
                 }
+                val seconds = (System.currentTimeMillis() - startedAt) / 1000
+                val verdict = TunnelWatchdog.evaluate(
+                    up = _state.value.phase == Phase.CONNECTED,
+                    uplink = _state.value.tx,
+                    downlink = _state.value.rx,
+                    secondsUp = seconds
+                )
+                val warning = if (verdict == TunnelWatchdog.Verdict.NO_DATA) NO_DATA_WARNING else null
+                if (_state.value.warning != warning) {
+                    _state.update { it.copy(warning = warning) }
+                    if (warning != null) AppLog.warn("tünel açık ama veri akmıyor")
+                }
                 tick++
                 delay(2000)
             }
         }
+    }
+
+    companion object {
+        const val NO_DATA_WARNING = "no-data"
     }
 
     private fun installedPackages(): Set<String> {
