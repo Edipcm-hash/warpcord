@@ -13,6 +13,17 @@ import com.edpcmhash.warpcord.warp.WarpState
  */
 object Diagnostics {
 
+    private fun engineLog(context: Context?): String {
+        if (context == null) return "(yok)"
+        return try {
+            val file = java.io.File(context.filesDir, "singbox.log")
+            if (!file.exists()) return "(dosya yok)"
+            val lines = file.readLines()
+            lines.takeLast(60).joinToString("\n").ifBlank { "(boş)" }
+        } catch (ex: Exception) {
+            "(okunamadı: ${ex.message})"
+        }
+    }
     fun report(context: Context?, state: WarpState, engineVersion: String): String {
         val builder = StringBuilder()
         builder.appendLine("WarpCord Android")
@@ -30,7 +41,9 @@ object Diagnostics {
         builder.appendLine("discord: ${if (state.discordInstalled) "installed" else "missing"}")
         builder.appendLine("browsers: ${state.browsersInstalled}")
         builder.appendLine("error: ${state.error ?: "—"}")
-        builder.appendLine("--- log ---")
+        builder.appendLine("--- engine log ---")
+        builder.appendLine(engineLog(context))
+        builder.appendLine("--- app log ---")
         builder.appendLine(AppLog.text())
         return builder.toString()
     }

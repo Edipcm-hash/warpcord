@@ -37,6 +37,11 @@ SONUC: yapilandirma gecerli (reserved'li ve reserved'siz).
 ```
 
 Doğrulananlar: `endpoints[0].type=wireguard` + `peers[0].reserved` (3 bayt), `inbounds[0].type=tun`/`auto_route`/`stack=gvisor`, `dns.servers` + `route.final=warp` + `hijack-dns`. IPv6 adresi eklenmiş varyant da geçti. Böylece şema hatası cihaza gitmeden yakalanıyor.
+### 0.5.5 — motor günlüğü TANI raporunda
+- sing-box günlüğü artık `filesDir/singbox.log` dosyasına yazılıyor (`log.output`); **TANI** raporu bu dosyanın son 60 satırını `--- engine log ---` başlığı altında ekliyor.
+- Böylece cihazda el sıkışma/DNS/rota hataları (`endpoint/wireguard: failed to send handshake`, `dns: ...`) doğrudan rapora düşüyor; adb gerekmiyor.
+- `experimental.cache_file` kapatıldı (tünelde gereksiz dosya yazımı yok). Yapılandırma `sing-box check` ile yine doğrulandı.
+- Sürüm 6.5.2 (code 12), 61 test.
 ### 0.5.4 — cihaz günlüğünden gelen üç düzeltme
 Telefondan gelen 6.4.2 günlüğü tünelin açıldığını ama şunları gösterdi:
 

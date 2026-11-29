@@ -26,7 +26,7 @@ class ConfigExportTest {
             accountId = "",
             registeredAt = ""
         )
-        val json = SingBoxConfig.build(account)
+        val json = SingBoxConfig.build(account, logOutput = "C:/temp/singbox.log")
         val out = File("build/sing-box-check.json")
         out.parentFile?.mkdirs()
         out.writeText(json)

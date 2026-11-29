@@ -195,7 +195,8 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
 
-            val config = SingBoxConfig.build(account)
+            val logFile = java.io.File(getApplication<Application>().filesDir, "singbox.log")
+            val config = SingBoxConfig.build(account, logOutput = logFile.absolutePath)
             if (!SingBoxConfig.looksValid(config)) {
                 fail("yapılandırma geçersiz")
                 return@launch

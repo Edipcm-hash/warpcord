@@ -14,14 +14,15 @@ object SingBoxConfig {
     const val TUN_MTU = 1400
     const val DNS_SERVER = "1.1.1.1"
 
-    fun build(account: WarpAccount, logLevel: String = "info"): String {
+    fun build(account: WarpAccount, logLevel: String = "info", logOutput: String? = null): String {
         val root = JSONObject()
 
-        root.put(
-            "log", JSONObject()
-                .put("level", logLevel)
-                .put("timestamp", true)
-        )
+        val log = JSONObject()
+            .put("level", logLevel)
+            .put("timestamp", true)
+        if (!logOutput.isNullOrBlank()) log.put("output", logOutput)
+        root.put("log", log)
+        root.put("experimental", JSONObject().put("cache_file", JSONObject().put("enabled", false)))
 
         root.put(
             "dns", JSONObject()
