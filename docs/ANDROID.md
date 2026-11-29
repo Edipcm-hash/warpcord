@@ -17,6 +17,15 @@ Eski motor (`com.wireguard.android:tunnel`, vanilla wireguard-go) WARP'ın zorun
 - `SingBoxConfig` — tun inbound (gvisor, auto_route), WARP endpoint'i **`reserved` üçlüsü** ile, DNS 1.1.1.1, `route.final=warp`.
 - `WarpViewModel` — hesabı hazırlar, `commandServer.startOrReloadService(config, OverrideOptions())` ile başlatır, servis durumunu izler; 12 sn içinde açılmazsa durdurup hata verir.
 
+### Doğrulama: yapılandırma gerçek sing-box ayrıştırıcısından geçti
+`tools/check-android-config.ps1`, uygulamanın libbox'a verdiği JSON'u üretip aynı kaynaktan derlenmiş `sing-box check` ile denetler:
+
+```
+== sing-box check ==
+SONUC: yapilandirma gecerli (reserved'li ve reserved'siz).
+```
+
+Doğrulananlar: `endpoints[0].type=wireguard` + `peers[0].reserved` (3 bayt), `inbounds[0].type=tun`/`auto_route`/`stack=gvisor`, `dns.servers` + `route.final=warp` + `hijack-dns`. IPv6 adresi eklenmiş varyant da geçti. Böylece şema hatası cihaza gitmeden yakalanıyor.
 ### 0.5.3 — süreç ölümünden sonra toparlanma + CI sözleşmesi
 - Android `START_STICKY` servisi süreç öldürülünce **null intent** ile yeniden başlatır; son yapılandırma ve kapsam `SharedPreferences`'tan geri yükleniyor (`ServiceAction`, 6 test). Kayıt yoksa servis temiz kapanıyor.
 - CI'da **APK sözleşme kontrolü**: paket adı, sürüm, minSdk 26, targetSdk 35, `lib/arm64-v8a/libgojni.so`, `classes.dex` doğrulanmadan artifact yüklenmiyor.
