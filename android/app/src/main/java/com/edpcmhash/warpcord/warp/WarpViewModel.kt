@@ -40,6 +40,7 @@ data class WarpState(
     val includeBrowsers: Boolean = false,
     val includeAll: Boolean = false,
     val scopeSummary: String = "",
+    val provider: String = "",
     val update: ReleaseInfo? = null,
     val updateNewer: Boolean = false,
     val engineVersion: String = "—",
@@ -86,6 +87,10 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         refreshScope()
+        viewModelScope.launch {
+            val label = Prober.provider()
+            if (label.isNotEmpty()) _state.update { it.copy(provider = label) }
+        }
         AppLog.header("WarpCord ${BuildConfig.VERSION_NAME}")
         AppLog.info("motor: ${tunnel.version()}")
         if (account == null) AppLog.info("henüz cihaz kaydı yok") else AppLog.ok("kayıtlı cihaz: ${account.addressV4}")

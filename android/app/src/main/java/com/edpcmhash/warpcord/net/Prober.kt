@@ -113,6 +113,41 @@ object Prober {
         }
     }
 
+    private var providerCache: String? = null
+    private var providerAt: Long = 0L
+
+    /** ASN + ISP of the current public IP, cached for six hours. */
+    suspend fun provider(): String = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val cached = providerCache
+        if (cached != null && now - providerAt < 6L * 60 * 60 * 1000) return@withContext cached
+        try {
+            val trace = Http.probeClient.newCall(
+                Request.Builder().url("https://1.1.1.1/cdn-cgi/trace").build()
+            ).execute().use { it.body?.string().orEmpty() }
+            val ip = trace.lineSequence()
+                .firstOrNull { it.startsWith("ip=") }
+                ?.removePrefix("ip=")
+                ?.trim()
+                .orEmpty()
+            if (ip.isEmpty()) return@withContext ""
+
+            val body = Http.probeClient.newCall(
+                Request.Builder().url("https://ipwho.is/$ip").header("Accept", "application/json").build()
+            ).execute().use { it.body?.string().orEmpty() }
+            val json = JSONObject(body)
+            if (!json.optBoolean("success", false)) return@withContext ""
+            val connection = json.optJSONObject("connection") ?: return@withContext ""
+            val isp = connection.optString("isp")
+            val asn = connection.optLong("asn", 0L)
+            val label = (if (asn > 0) "AS$asn · " else "") + isp
+            providerCache = label
+            providerAt = now
+            label
+        } catch (_: Exception) {
+            ""
+        }
+    }
     /** Candidate endpoints for a future endpoint picker (kept small for now). */
     fun defaultPorts(account: WarpAccount): List<Int> =
         listOf(account.endpointPort, 2408, 500, 1701, 4500).distinct()
