@@ -35,11 +35,23 @@ jobs:
           ls "$ANDROID_HOME/platforms" || true
           ls "$ANDROID_HOME/build-tools" || true
 
+      # Robolectric fetches its Android runtime jars from Maven Central at test
+      # time; the runner occasionally gets rate limited (429), so keep them cached
+      # and retry once.
+      - name: Robolectric onbellegi
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: robolectric-${{ runner.os }}-${{ hashFiles('android/app/build.gradle.kts') }}
+          restore-keys: |
+            robolectric-${{ runner.os }}-
+
       - name: Birim testleri
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest --console=plain --no-daemon
+          ./gradlew :app:testDebugUnitTest --console=plain --no-daemon || \
+            ./gradlew :app:testDebugUnitTest --console=plain --no-daemon
 
       - name: APK derle
         working-directory: android
