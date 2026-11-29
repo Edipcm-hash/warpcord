@@ -78,7 +78,7 @@ jobs:
           fail=0
           grep -q "package: name='com.edpcmhash.warpcord'" badging.txt || { echo "paket adi yanlis"; fail=1; }
           grep -q "versionName='6\." badging.txt || { echo "surum yanlis"; fail=1; }
-          grep -q "sdkVersion:'26'" badging.txt || { echo "minSdk yanlis"; fail=1; }
+          grep -q "minSdkVersion:'26'" badging.txt || { echo "minSdk yanlis"; fail=1; }
           grep -q "targetSdkVersion:'35'" badging.txt || { echo "targetSdk yanlis"; fail=1; }
           unzip -l "$APK" | grep -q "lib/arm64-v8a/libgojni.so" || { echo "libbox .so yok"; fail=1; }
           unzip -l "$APK" | grep -q "classes.dex" || { echo "dex yok"; fail=1; }
