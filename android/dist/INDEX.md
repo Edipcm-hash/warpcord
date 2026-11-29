@@ -4,6 +4,7 @@ Bu klasor, yayinlanmis Android yapilarinin yerel arsividir. **Yeni kurulum icin 
 
 | Dosya | Surum | versionCode | Boyut | SHA-256 (ilk 16) |
 |---|---|---|---|---|
+| `WarpCord-0.6.5.apk` | 6.6.5 | 20 | 56.1 MB | `d5cfe7c6c3474267...` |
 | `WarpCord-0.6.4.apk` | 6.6.4 | 19 | 56.1 MB | `dade36f752b1af91...` |
 | `WarpCord-0.6.3.apk` | 6.6.3 | 18 | 56.1 MB | `f97a874257d687cf...` |
 | `WarpCord-0.6.2.apk` | 6.6.2 | 17 | 56.1 MB | `df5e9f3aa7281d80...` |
