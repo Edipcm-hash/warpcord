@@ -46,6 +46,15 @@ SONUC: DPI (tls_record_fragment) calisiyor, Discord API 200.
 ```
 
 Yani parçalama TLS el sıkışmasını bozmuyor, API 200 dönüyor; aynı kural libbox içinde de çalışıyor.
+### 0.6.4 — yanlış alarmlar kaldırıldı
+Kullanıcı "her şey çalışıyor ama iki uyarı çıkıyor" dedi; ikisi de ölçüm hatasıydı:
+
+1. **"Discord API erişilemedi: Connection reset"** — probe **tünelin dışından** (uygulama tünelden muaf) çalışıyor; hat Discord TLS'ini resetlediği için bu hata *beklenen*. Artık ERROR/WARN değil, yalnızca durum değişiminde tek satır bilgi: `doğrudan hat: Discord API yanıt vermiyor (hat engelli olabilir)`.
+2. **"Tünel açık ama veri akmıyor"** — sayaç `Libbox.newConnections()` üzerinden geliyor ve bağlantı bildirmediğinde bunu "hat engelli" sanıyorduk; ayrıca WARP çalışırken otomatik DPI'ya geçiyordu. Artık:
+   - Otomatik DPI geçişi **kaldırıldı** (yalnızca kayıt başarısız olursa devreye girer).
+   - Uyarı için **motorun en az bir bağlantı bildirmesi** şart; bağlantı yoksa "henüz veri görünmüyor" nötr metni kullanılır ve eşik 30 sn.
+   - Gecikme etiketi "Hat (doğrudan)".
+- Sürüm 6.6.4 (code 19), 75 test.
 ### 0.6.3 — "kes" gerçekten kesiyor + sağlayıcı tazeleniyor
 - **Asıl kesme hatası bulundu**: `establish()` sonrası `detachFd()` fd'nin sahipliğini motora devrediyor; `ParcelFileDescriptor.close()` bu yüzden **hiçbir şey yapmıyordu** ve VPN arayüzü açık kalıyordu (anahtar simgesi). Artık ham fd numarası saklanıyor ve kesme sırasında `ParcelFileDescriptor.adoptFd(fd).close()` ile **doğrudan kapatılıyor**; `onDestroy` da aynısını yapıyor. Günlükte `tun fd=…` / `tun fd kapatıldı (…)` görünür.
 - **Sağlayıcı**: önbellek 6 saatten **15 dakikaya** indi ve **her bağlantıda yenileniyor** — telefon Wi‑Fi/mobil veri değiştirdiğinde etiket de değişir. (Not: Superonline fiber çoğunlukla TT AS9121 üzerinden çıkar; etiket IP'nin kayıtlı sahibini gösterir.)

@@ -31,15 +31,11 @@ object Prober {
         try {
             val request = Request.Builder().url(DISCORD_GATEWAY).header("Accept", "application/json").build()
             Http.probeClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    AppLog.warn("Discord API: HTTP ${response.code}")
-                    return@withContext -1L
-                }
+                if (!response.isSuccessful) return@withContext -1L
                 response.body?.string()
                 System.currentTimeMillis() - started
             }
         } catch (ex: Exception) {
-            AppLog.warn("Discord API erişilemedi: ${ex.message ?: ex.javaClass.simpleName}")
             -1L
         }
     }

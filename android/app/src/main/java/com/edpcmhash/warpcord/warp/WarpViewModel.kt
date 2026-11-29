@@ -34,6 +34,7 @@ data class WarpState(
     val latencyMs: Long = -1L,
     val rx: Long = 0L,
     val tx: Long = 0L,
+    val rxTrafficConnections: Int = 0,
     val connectedAt: Long = 0L,
     val discordInstalled: Boolean = false,
     val browsersInstalled: Int = 0,
@@ -100,7 +101,7 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             WarpVpnService.traffic.collect { traffic ->
-                _state.update { it.copy(rx = traffic.downlink, tx = traffic.uplink) }
+                _state.update { it.copy(rx = traffic.downlink, tx = traffic.uplink, rxTrafficConnections = traffic.connections) }
             }
         }
 
@@ -354,30 +355,27 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
                 if (tick % 5 == 0) {
                     val latency = Prober.latency()
                     store.lastLatency = latency
+                    val previous = _state.value.latencyMs
                     _state.update { it.copy(latencyMs = latency) }
+                    // The probe runs outside the tunnel on purpose (WarpCord is
+                    // excluded), so a failure here only describes the raw line.
+                    if (previous <= 0 && latency > 0) AppLog.info("doğrudan hat: Discord API ${latency} ms")
+                    if (previous > 0 && latency <= 0) AppLog.info("doğrudan hat: Discord API yanıt vermiyor (hat engelli olabilir)")
                 }
                 val seconds = (System.currentTimeMillis() - startedAt) / 1000
                 val verdict = TunnelWatchdog.evaluate(
                     up = _state.value.phase == Phase.CONNECTED,
                     uplink = _state.value.tx,
                     downlink = _state.value.rx,
-                    secondsUp = seconds
+                    secondsUp = seconds,
+                    connections = _state.value.rxTrafficConnections
                 )
                 val warning = if (verdict == TunnelWatchdog.Verdict.NO_DATA) NO_DATA_WARNING else null
                 if (_state.value.warning != warning) {
                     _state.update { it.copy(warning = warning) }
                     if (warning != null) AppLog.warn("tünel açık ama veri akmıyor")
                 }
-                if (verdict == TunnelWatchdog.Verdict.NO_DATA && store.mode == "auto" && !autoSwitched) {
-                    autoSwitched = true
-                    AppLog.warn("otomatik: DPI moduna geçiliyor")
-                    _state.update { it.copy(message = "DPI moduna geçildi") }
-                    sendStop()
-                    hardStop()
-                    delay(1200)
-                    connect()
-                    return@launch
-                }
+
                 tick++
                 delay(2000)
             }

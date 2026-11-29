@@ -40,7 +40,7 @@ import libbox.WIFIState
 
 enum class TunnelState { DOWN, STARTING, UP, ERROR }
 
-data class Traffic(val uplink: Long, val downlink: Long)
+data class Traffic(val uplink: Long, val downlink: Long, val connections: Int = 0)
 
 /**
  * Runs the sing-box core (libbox) inside a VpnService. This replaces the old
