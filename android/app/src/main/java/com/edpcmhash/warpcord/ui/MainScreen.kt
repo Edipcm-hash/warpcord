@@ -71,6 +71,7 @@ fun MainScreen(
     onCheckUpdate: () -> Unit,
     onDiagnostics: () -> Unit,
     onScopeChange: (Boolean, Boolean, Boolean) -> Unit,
+    onModeChange: (String) -> Unit,
     onClearLogs: () -> Unit,
     onCopyLogs: () -> Unit,
     onOpenUrl: (String) -> Unit
@@ -136,6 +137,8 @@ fun MainScreen(
             Spacer(Modifier.height(14.dp))
             InfoCard(state, language)
             Spacer(Modifier.height(12.dp))
+            ModeChips(state, language, onModeChange)
+            Spacer(Modifier.height(10.dp))
             ScopeChips(state, language, onScopeChange)
             Spacer(Modifier.height(14.dp))
             LogCard(logs, language, animate, onCopyLogs, onClearLogs)
@@ -373,6 +376,44 @@ private fun Divider() {
 private fun uptime(state: WarpState): String {
     if (state.connectedAt <= 0L) return "—"
     return Format.duration(System.currentTimeMillis() - state.connectedAt)
+}
+
+@Composable
+private fun ModeChips(state: WarpState, language: String, onChange: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            t(language, "mode").uppercase(java.util.Locale.ROOT),
+            color = Palette.Faint,
+            fontSize = 9.sp,
+            letterSpacing = 1.sp,
+            modifier = Modifier.padding(bottom = 6.dp)
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ModeChip(t(language, "modeAuto"), state.mode == "auto", Modifier.weight(1f)) { onChange("auto") }
+            ModeChip(t(language, "modeWarp"), state.mode == "warp", Modifier.weight(1f)) { onChange("warp") }
+            ModeChip(t(language, "modeDpi"), state.mode == "dpi", Modifier.weight(1f)) { onChange("dpi") }
+        }
+    }
+}
+
+@Composable
+private fun ModeChip(label: String, checked: Boolean, modifier: Modifier = Modifier, onToggle: () -> Unit) {
+    Box(
+        modifier = modifier
+            .height(36.dp)
+            .background(if (checked) Palette.Text else Palette.Panel)
+            .border(1.dp, if (checked) Palette.Text else Palette.Stroke)
+            .clickable(onClick = onToggle),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            label,
+            color = if (checked) Palette.Bg else Palette.Dim,
+            fontSize = 10.sp,
+            fontWeight = if (checked) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1
+        )
+    }
 }
 
 @Composable

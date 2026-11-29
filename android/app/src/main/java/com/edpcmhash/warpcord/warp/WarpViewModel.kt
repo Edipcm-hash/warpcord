@@ -49,6 +49,8 @@ data class WarpState(
     val hasAccount: Boolean = false,
     val message: String? = null,
     val warning: String? = null,
+    val mode: String = "auto",
+    val effectiveMode: String = "",
     val error: String? = null
 )
 
@@ -65,6 +67,7 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
     val state: StateFlow<WarpState> = _state.asStateFlow()
 
     private var monitor: Job? = null
+    private var autoSwitched = false
 
     init {
         if (!store.scopeInitialised) {
@@ -84,7 +87,8 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
                 connectedAt = store.connectedAt,
                 includeDiscord = store.includeDiscord,
                 includeBrowsers = store.includeBrowsers,
-                includeAll = store.includeAll
+                includeAll = store.includeAll,
+                mode = store.mode
             )
         }
         refreshScope()
@@ -154,6 +158,14 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setMode(mode: String) {
+        if (mode !in setOf("auto", "warp", "dpi")) return
+        store.mode = mode
+        autoSwitched = false
+        _state.update { it.copy(mode = mode) }
+        AppLog.info("motor: $mode")
+    }
+
     fun setScope(includeDiscord: Boolean, includeBrowsers: Boolean, includeAll: Boolean) {
         store.includeDiscord = includeDiscord
         store.includeBrowsers = includeBrowsers
@@ -192,20 +204,36 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
             AppLog.header("Bağlanıyor")
             AppLog.info("kapsam: ${TunnelScope.describe(resolution)}")
 
-            val account = store.account() ?: register() ?: run {
-                fail("Kayıt başarısız")
-                return@launch
-            }
-
             val logFile = java.io.File(getApplication<Application>().filesDir, "singbox.log")
-            val config = SingBoxConfig.build(account, logOutput = logFile.absolutePath)
+            val requested = if (autoSwitched) "dpi" else store.mode
+            var config: String
+            var account: WarpAccount? = null
+            if (requested == "dpi") {
+                config = SingBoxConfig.buildDpi(resolution.included, logOutput = logFile.absolutePath)
+                _state.update { it.copy(effectiveMode = "dpi") }
+                AppLog.info("motor: DPI (TLS parcalama)")
+            } else {
+                account = store.account() ?: register() ?: run {
+                    if (store.mode == "auto") {
+                        autoSwitched = true
+                        AppLog.warn("kayıt yapılamadı, otomatik DPI moduna geçiliyor")
+                        connect()
+                    } else {
+                        fail("Kayıt başarısız")
+                    }
+                    return@launch
+                }
+                config = SingBoxConfig.build(account, logOutput = logFile.absolutePath)
+                _state.update { it.copy(effectiveMode = "warp") }
+            }
             if (!SingBoxConfig.looksValid(config)) {
                 fail("yapılandırma geçersiz")
                 return@launch
             }
 
-            _state.update { it.copy(endpoint = account.endpoint()) }
-            AppLog.step("libbox başlatılıyor (${account.endpoint()})")
+            val endpointText = account?.endpoint() ?: "direct · DPI"
+            _state.update { it.copy(endpoint = endpointText) }
+            AppLog.step("libbox başlatılıyor ($endpointText)")
 
             val intent = Intent(getApplication(), WarpVpnService::class.java).apply {
                 action = WarpVpnService.ACTION_START
@@ -242,13 +270,14 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
                 delay(500)
             }
             store.connectedAt = 0L
-            _state.update { it.copy(phase = Phase.IDLE, rx = 0, tx = 0, connectedAt = 0) }
+            _state.update { it.copy(phase = Phase.IDLE, rx = 0, tx = 0, connectedAt = 0, warning = null) }
         }
     }
 
     fun repair() {
         viewModelScope.launch {
             AppLog.header("Onarım")
+            autoSwitched = false
             sendStop()
             delay(400)
             store.clearAccount()
@@ -328,6 +357,16 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
                 if (_state.value.warning != warning) {
                     _state.update { it.copy(warning = warning) }
                     if (warning != null) AppLog.warn("tünel açık ama veri akmıyor")
+                }
+                if (verdict == TunnelWatchdog.Verdict.NO_DATA && store.mode == "auto" && !autoSwitched) {
+                    autoSwitched = true
+                    AppLog.warn("otomatik: DPI moduna geçiliyor")
+                    _state.update { it.copy(message = "DPI moduna geçildi") }
+                    sendStop()
+                    hardStop()
+                    delay(1200)
+                    connect()
+                    return@launch
                 }
                 tick++
                 delay(2000)

@@ -35,6 +35,10 @@ class AccountStore(context: Context) {
         get() = prefs.getLong(KEY_LATENCY, -1L)
         set(value) = prefs.edit().putLong(KEY_LATENCY, value).apply()
 
+    var mode: String
+        get() = prefs.getString(KEY_MODE, "auto") ?: "auto"
+        set(value) = prefs.edit().putString(KEY_MODE, value).apply()
+
     var autoConnect: Boolean
         get() = prefs.getBoolean(KEY_AUTO, false)
         set(value) = prefs.edit().putBoolean(KEY_AUTO, value).apply()
@@ -61,6 +65,7 @@ class AccountStore(context: Context) {
         const val KEY_CONNECTED_AT = "connectedAt"
         const val KEY_LATENCY = "latency"
         const val KEY_AUTO = "autoConnect"
+        const val KEY_MODE = "tunnelMode"
         const val KEY_SCOPE_DISCORD = "scopeDiscord"
         const val KEY_SCOPE_BROWSERS = "scopeBrowsers"
         const val KEY_SCOPE_INIT = "scopeInitialised"

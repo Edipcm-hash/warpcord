@@ -37,6 +37,16 @@ SONUC: yapilandirma gecerli (reserved'li ve reserved'siz).
 ```
 
 Doğrulananlar: `endpoints[0].type=wireguard` + `peers[0].reserved` (3 bayt), `inbounds[0].type=tun`/`auto_route`/`stack=gvisor`, `dns.servers` + `route.final=warp` + `hijack-dns`. IPv6 adresi eklenmiş varyant da geçti. Böylece şema hatası cihaza gitmeden yakalanıyor.
+### 0.6.0 — motor seçimi: WARP / DPI / Otomatik
+Hat WARP'ı engellediğinde Android'in eli kolu bağlı kalmasın diye sing-box'ın **yerleşik `tls_record_fragment`** kuralı kullanıldı; ayrı bir `warp-frag` gerekmiyor.
+
+- **MOTOR** satırı: `Otomatik · WARP · DPI`.
+  - `WARP`: wireguard endpoint + `reserved` (mevcut yol).
+  - `DPI`: endpoint yok; tun → `direct` çıkış, Discord paketleri ve `discord.*` alan adları için `tls_record_fragment: true`.
+  - `Otomatik`: WARP ile başlar; kayıt yapılamazsa **hemen**, tünel açılıp 15 sn boyunca veri geçmezse **otomatik olarak DPI'ya geçer** (bir kez, döngü yok).
+- DPI'da paket kuralı eşleşsin diye `findConnectionOwner` uygulandı (Android 10+ `getConnectionOwnerUid`); eski sürümlerde alan adı kuralları devrede.
+- İki yapılandırma da gerçek ayrıştırıcıyla doğrulandı: `SONUC: yapilandirma gecerli (WARP reserved'li/reserved'siz + DPI).`
+- Sürüm 6.6.0 (code 15), 70 test.
 ### 0.5.7 — "veri akmıyor" uyarısı ve yeniden bağlanma yarışı
 - `TunnelWatchdog`: tünel açık ama ilk **15 saniyede** hiç bayt geçmediyse arayüz sarı bir uyarı gösterir: "Tünel açık ama veri akmıyor — hat WARP'ı engelliyor olabilir." Böylece yeşil "BAĞLI" yanılsaması yerine gerçek durum görünür (5 test).
 - Bağlantı kesilirken yeniden bağlanma yarışı kapatıldı: kapatma sürerken `startTunnel` en fazla 3 sn bekler, yarım kapanmış komut sunucusuna bağlanmaz.

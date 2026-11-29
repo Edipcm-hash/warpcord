@@ -55,6 +55,7 @@ class UiScreenshotTest {
                     onCheckUpdate = {},
                     onDiagnostics = {},
                     onScopeChange = { _, _, _ -> },
+                    onModeChange = {},
                     onClearLogs = {},
                     onCopyLogs = {},
                     onOpenUrl = {}

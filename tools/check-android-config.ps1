@@ -44,4 +44,9 @@ $temp = Join-Path $env:TEMP 'warpcord-config-no-reserved.json'
 & $singBox check -c $temp
 if ($LASTEXITCODE -ne 0) { throw "reserved'siz varyant gecersiz" }
 
-Write-Host "`nSONUC: yapilandirma gecerli (reserved'li ve reserved'siz)."
+Write-Host "`n== DPI modu =="
+$dpiConfig = Join-Path $android 'app\build\sing-box-check-dpi.json'
+& $singBox check -c $dpiConfig
+if ($LASTEXITCODE -ne 0) { throw "DPI yapilandirmasi gecersiz" }
+
+Write-Host "`nSONUC: yapilandirma gecerli (WARP reserved'li/reserved'siz + DPI)."

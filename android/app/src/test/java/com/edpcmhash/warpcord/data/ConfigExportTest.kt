@@ -26,6 +26,8 @@ class ConfigExportTest {
             accountId = "",
             registeredAt = ""
         )
+        val dpi = SingBoxConfig.buildDpi(listOf("com.discord", "com.android.chrome"), logOutput = "C:/temp/singbox.log")
+        File("build/sing-box-check-dpi.json").writeText(dpi)
         val json = SingBoxConfig.build(account, logOutput = "C:/temp/singbox.log")
         val out = File("build/sing-box-check.json")
         out.parentFile?.mkdirs()

@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
                     onCheckUpdate = { viewModel.checkUpdate() },
                     onDiagnostics = { copyDiagnostics() },
                     onScopeChange = { discord, browsers, all -> viewModel.setScope(discord, browsers, all) },
+                    onModeChange = { viewModel.setMode(it) },
                     onClearLogs = {
                         if (state.phase == Phase.CONNECTING) return@MainScreen
                         AppLog.clear()

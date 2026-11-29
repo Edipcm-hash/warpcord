@@ -398,8 +398,26 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
 
     // Unused platform surface: explicit stubs keep the interface honest.
     override fun localDNSTransport(): LocalDNSTransport? = null
-    override fun findConnectionOwner(ipProtocol: Int, sourceAddress: String, sourcePort: Int, destinationAddress: String, destinationPort: Int): ConnectionOwner =
-        throw UnsupportedOperationException("process rules are not used")
+    override fun findConnectionOwner(ipProtocol: Int, sourceAddress: String, sourcePort: Int, destinationAddress: String, destinationPort: Int): ConnectionOwner {
+        // Needed by DPI mode: package rules can only match when sing-box can ask
+        // which uid owns a socket. Android 10+ answers this; older releases fall
+        // back to the domain rules.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            throw UnsupportedOperationException("owner lookup needs Android 10")
+        }
+        val uid = getSystemService(ConnectivityManager::class.java).getConnectionOwnerUid(
+            ipProtocol,
+            java.net.InetSocketAddress(sourceAddress, sourcePort),
+            java.net.InetSocketAddress(destinationAddress, destinationPort)
+        )
+        if (uid == android.os.Process.INVALID_UID) throw IllegalStateException("owner not found")
+        val owner = ConnectionOwner()
+        owner.userId = uid
+        val packages = packageManager.getPackagesForUid(uid)
+        owner.userName = packages?.firstOrNull() ?: ""
+        owner.setAndroidPackageNames(Strings((packages?.toList() ?: emptyList()).iterator()))
+        return owner
+    }
 
     override fun underNetworkExtension(): Boolean = false
     override fun includeAllNetworks(): Boolean = false
