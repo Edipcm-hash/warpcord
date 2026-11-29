@@ -704,7 +704,7 @@ namespace WarpCord
         {
             SetPill(L10n.T("SAĞLIKLI"), PillTone.Ok);
             string endpoint = s.DpiMode
-                ? " · proxy portu " + s.FragPort + " · SNI parcalama"
+                ? " · " + L10n.T("proxy portu") + " " + s.FragPort + " · " + L10n.T("SNI parcalama")
                 : (string.IsNullOrEmpty(s.EndpointAddress) ? "" : " · uç " + s.EndpointAddress + ":" + s.EndpointPort);
             _statusDetail.Text = L10n.P( s.ModeName + endpoint + "\nDiscord API " + s.ApiMs + " ms · DNS temiz · " +
                                  (s.TunUp ? "TUN ayakta" : "TUN görünmüyor"));
@@ -829,7 +829,7 @@ namespace WarpCord
             Row("mode", s.ModeName, s.DpiMode ? Palette.Cyan : Palette.Violet);
 
             string endpoint;
-            if (s.DpiMode) endpoint = "127.0.0.1:" + s.FragPort + " (yerel proxy)";
+            if (s.DpiMode) endpoint = "127.0.0.1:" + s.FragPort + " " + L10n.T("(yerel proxy)");
             else if (!string.IsNullOrEmpty(s.EndpointAddress)) endpoint = s.EndpointAddress + ":" + s.EndpointPort;
             else endpoint = "—";
             Row("endpoint", endpoint,
