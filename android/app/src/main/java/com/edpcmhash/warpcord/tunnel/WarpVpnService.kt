@@ -75,6 +75,7 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
     }
 
     private var includePackages: List<String> = emptyList()
+    private var tunDescriptor: android.os.ParcelFileDescriptor? = null
     private var tracker: TrafficTracker? = null
     private var trafficJob: kotlinx.coroutines.Job? = null
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default + kotlinx.coroutines.SupervisorJob())
@@ -142,15 +143,25 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
         }
     }
 
+    private var trafficLogged = false
+
     private fun startTraffic() {
         trafficJob?.cancel()
+        trafficLogged = false
         tracker = runCatching { TrafficTracker() }.getOrNull()
         trafficJob = scope.launch {
             while (true) {
                 val current = tracker
                 if (current != null) {
                     runCatching { current.poll() }
-                        .onSuccess { _traffic.value = Traffic(current.uplink, current.downlink) }
+                        .onSuccess {
+                            val snapshot = Traffic(current.uplink, current.downlink)
+                            if (snapshot.uplink + snapshot.downlink > 0 && !trafficLogged) {
+                                trafficLogged = true
+                                AppLog.ok("trafik akıyor: ↑${snapshot.uplink} B ↓${snapshot.downlink} B")
+                            }
+                            _traffic.value = snapshot
+                        }
                 }
                 kotlinx.coroutines.delay(2000)
             }
@@ -175,6 +186,11 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
         } catch (_: Exception) {
         }
         server = null
+        // Closing the descriptor is what removes the VPN interface; without it the
+        // system keeps routing DNS into a dead tunnel.
+        runCatching { tunDescriptor?.close() }
+        tunDescriptor = null
+        protectedOnce = false
         stopTraffic()
         stopMonitor()
         runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
@@ -238,11 +254,23 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
             builder.addAddress(prefix.address(), prefix.prefix())
         }
 
+        val dnsServers = ArrayList<String>()
         val dns = options.dnsServerAddress
         while (dns.hasNext()) {
             val address = dns.next()
+            dnsServers.add(address)
             builder.addDnsServer(address)
         }
+        // Without a DNS server the VPN captures lookups but nothing answers, and
+        // the whole device (including registration) fails with "No address
+        // associated with hostname". Fall back to public resolvers.
+        if (dnsServers.isEmpty()) {
+            dnsServers.add("1.1.1.1")
+            dnsServers.add("8.8.8.8")
+            builder.addDnsServer("1.1.1.1")
+            builder.addDnsServer("8.8.8.8")
+        }
+        AppLog.info("tun: mtu=${options.mtu} · dns=${dnsServers.joinToString(",")} · kapsam=${includePackages.size}")
 
         if (options.autoRoute) {
             builder.addRoute("0.0.0.0", 0)
@@ -255,14 +283,26 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
                 .onFailure { AppLog.warn("kapsam: $pkg eklenemedi (${it.message})") }
         }
 
+        // WarpCord itself must stay outside: registration, update checks and the
+        // probes would otherwise loop into a tunnel that is not up yet.
+        runCatching { builder.addDisallowedApplication(packageName) }
+            .onFailure { AppLog.warn("kendi paketimiz dışlanamadı: ${it.message}") }
+
         val descriptor = builder.establish() ?: throw IllegalStateException("tun arayüzü kurulamadı")
+        tunDescriptor = descriptor
         return descriptor.detachFd()
     }
 
     override fun usePlatformAutoDetectInterfaceControl(): Boolean = true
 
+    private var protectedOnce = false
+
     override fun autoDetectInterfaceControl(fd: Int) {
-        protect(fd)
+        val ok = protect(fd)
+        if (!protectedOnce) {
+            protectedOnce = true
+            AppLog.info("libbox soketi korundu (protect=$ok)")
+        }
     }
 
     override fun getInterfaces(): NetworkInterfaceIterator {

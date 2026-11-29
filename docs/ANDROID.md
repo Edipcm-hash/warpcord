@@ -37,6 +37,14 @@ SONUC: yapilandirma gecerli (reserved'li ve reserved'siz).
 ```
 
 Doğrulananlar: `endpoints[0].type=wireguard` + `peers[0].reserved` (3 bayt), `inbounds[0].type=tun`/`auto_route`/`stack=gvisor`, `dns.servers` + `route.final=warp` + `hijack-dns`. IPv6 adresi eklenmiş varyant da geçti. Böylece şema hatası cihaza gitmeden yakalanıyor.
+### 0.5.4 — cihaz günlüğünden gelen üç düzeltme
+Telefondan gelen 6.4.2 günlüğü tünelin açıldığını ama şunları gösterdi:
+
+1. **DNS ölüyordu**: `tun` arayüzüne hiç DNS sunucusu eklenmiyordu; cihaz `api.cloudflareclient.com` için `No address associated with hostname` alıyordu. `openTun` artık libbox'tan DNS gelmezse **1.1.1.1 + 8.8.8.8** ekliyor ve günlüğe yazıyor.
+2. **Durdurunca tun kapanmıyordu**: `establish()` fd'si tutulmuyordu; servis durunca arayüz sistemde kalıp DNS'i ölü tünele yönlendiriyordu. FD saklanıyor ve `stopTunnel`'da **kapatılıyor**.
+3. **Kendi trafiğimiz tünele giriyordu**: kapsam "tüm uygulamalar" iken WarpCord da tünelden geçiyor, kayıt/güncelleme istekleri kilitleniyordu (`kayıt denemesi başarısız: timeout`). `addDisallowedApplication(packageName)` ile **kendi paketimiz her zaman tünel dışında**.
+
+Ayrıca: `protect()` ilk çağrısı günlüğe yazılıyor (`libbox soketi korundu`), ilk trafikte `trafik akıyor: ↑… ↓…` satırı düşüyor, motor sürümü `libbox 1.14.6` olarak gösteriliyor. Sürüm 6.5.1 (code 11).
 ### 0.5.4 — gerçek trafik sayacı
 - `TrafficTracker`: `Libbox.newConnections()` + `ConnectionEvents` ile tüm bağlantıların `uplinkTotal`/`downlinkTotal` toplamı 2 sn'de bir okunuyor; kapanan bağlantılar da toplamda kaldığı için sayaç düşmüyor.
 - Servis `Traffic` akışını yayınlıyor, arayüz `↑/↓` satırını canlı gösteriyor (artık `0 B` değil).

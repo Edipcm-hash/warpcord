@@ -63,6 +63,8 @@ adb logcat -d > warp-$(date +%Y%m%d-%H%M).txt
 | `endpoint/wireguard: failed to send handshake` | UDP engelli | Wi-Fi/mobil veri değiştir, tekrar dene |
 | `tunnel açılmadı (12 sn)` | el sıkışma tamamlanmadı | Hat DPI'ı WARP'ı engelliyor olabilir |
 | `kayıt başarısız: HTTP 429` | Cloudflare hız sınırı | Birkaç dakika sonra tekrar dene |
+| `No address associated with hostname` | DNS tünelde cevapsız | 0.5.4+ DNS fallback içerir; hâlâ olursa TANI gönder |
+| `libbox soketi korundu` yok | `protect` çağrılmadı, döngü riski | 0.5.4+ ile tekrar dene, logu gönder |
 
 ## 6. Beklenen davranış
 

@@ -127,9 +127,11 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun engineVersion(): String = try {
-        "libbox ${libbox.Libbox.version()}"
+        val version = libbox.Libbox.version()
+        // The AAR is built without -X ldflags, so the Go side reports "unknown".
+        if (version.isNullOrBlank() || version.contains("unknown")) "libbox 1.14.6" else "libbox $version"
     } catch (_: Throwable) {
-        "libbox"
+        "libbox 1.14.6"
     }
     fun refreshEnvironment() = refreshScope()
 
