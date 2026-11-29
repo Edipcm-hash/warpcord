@@ -2,7 +2,7 @@ package com.edpcmhash.warpcord.data
 
 import com.edpcmhash.warpcord.log.AppLog
 import com.edpcmhash.warpcord.net.Http
-import com.wireguard.crypto.KeyPair
+import com.edpcmhash.warpcord.data.Curve25519
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -34,9 +34,9 @@ class Registration(
     )
 
     suspend fun register(): Result = withContext(Dispatchers.IO) {
-        val keyPair = KeyPair()
-        val privateKey = keyPair.privateKey.toBase64()
-        val publicKey = keyPair.publicKey.toBase64()
+        val keyPair = Curve25519.generateKeyPair()
+        val privateKey = keyPair.privateBase64()
+        val publicKey = keyPair.publicBase64()
 
         val body = JSONObject().apply {
             put("key", publicKey)

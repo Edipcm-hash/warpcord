@@ -17,6 +17,10 @@ Eski motor (`com.wireguard.android:tunnel`, vanilla wireguard-go) WARP'ın zorun
 - `SingBoxConfig` — tun inbound (gvisor, auto_route), WARP endpoint'i **`reserved` üçlüsü** ile, DNS 1.1.1.1, `route.final=warp`.
 - `WarpViewModel` — hesabı hazırlar, `commandServer.startOrReloadService(config, OverrideOptions())` ile başlatır, servis durumunu izler; 12 sn içinde açılmazsa durdurup hata verir.
 
+### 0.5.1 — bağımlılık azaltma ve boyut
+- WireGuard AAR'ı tamamen çıkarıldı: WARP anahtar üretimi artık kendi **X25519**'ümüzle (`Curve25519.kt`, RFC 7748 test vektörleriyle doğrulanmış). Böylece `libwg*.so` (2.7 MB) ve kullanılmayan motor kodu APK'dan çıktı.
+- libbox yalnızca `with_wireguard,with_gvisor` etiketleriyle, `-s -w` ile yeniden derlendi.
+- APK: **62.5 MB → 56.1 MB**, sürüm 6.4.1 (code 7), **52 birim testi**.
 Kurulum: aynı APK (üzerine kurulur). Bu sürüm **cihazda doğrulanmadı**; ilk açılışta hata olursa günlükteki `libbox:` satırları belirleyici olacak.
 ## ⚠️ Durum: tünel şu an WARP trafiği taşımıyor (motor sınırı)
 

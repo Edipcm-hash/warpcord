@@ -25,8 +25,8 @@ android {
         applicationId = "com.edpcmhash.warpcord"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "6.4.0"
+        versionCode = 7
+        versionName = "6.4.1"
         ndk {
             // Phones are ARM; shipping x86 libs would double the APK for nothing.
             abiFilters += listOf("arm64-v8a")
@@ -110,7 +110,6 @@ dependencies {
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("com.wireguard.android:tunnel:1.0.20230706")
     // sing-box core built with gomobile; supports WARP's reserved field.
     implementation(files("libs/libbox.aar"))
 
