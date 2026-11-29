@@ -65,6 +65,20 @@ jobs:
             cp app/build/outputs/apk/release/app-release.apk ../WarpCord-android.apk
           fi
 
+      - name: APK sozlesme kontrolu
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=WarpCord-android.apk
+          BADGING="$ANDROID_HOME/build-tools/35.0.0/aapt2 dump badging $APK"
+          $BADGING > badging.txt
+          grep -q "package: name='com.edpcmhash.warpcord'" badging.txt
+          grep -q "versionName='6\." badging.txt
+          grep -q "sdkVersion:'26'" badging.txt
+          grep -q "targetSdkVersion:'35'" badging.txt
+          unzip -l "$APK" | grep -q "lib/arm64-v8a/libgojni.so"
+          unzip -l "$APK" | grep -q "classes.dex"
+          echo "APK sozlesmesi tamam: $(ls -l $APK | awk '{print $5}') bayt"
       - uses: actions/upload-artifact@v4
         with:
           name: WarpCord-android

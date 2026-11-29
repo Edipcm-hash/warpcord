@@ -17,6 +17,10 @@ Eski motor (`com.wireguard.android:tunnel`, vanilla wireguard-go) WARP'ın zorun
 - `SingBoxConfig` — tun inbound (gvisor, auto_route), WARP endpoint'i **`reserved` üçlüsü** ile, DNS 1.1.1.1, `route.final=warp`.
 - `WarpViewModel` — hesabı hazırlar, `commandServer.startOrReloadService(config, OverrideOptions())` ile başlatır, servis durumunu izler; 12 sn içinde açılmazsa durdurup hata verir.
 
+### 0.5.3 — süreç ölümünden sonra toparlanma + CI sözleşmesi
+- Android `START_STICKY` servisi süreç öldürülünce **null intent** ile yeniden başlatır; son yapılandırma ve kapsam `SharedPreferences`'tan geri yükleniyor (`ServiceAction`, 6 test). Kayıt yoksa servis temiz kapanıyor.
+- CI'da **APK sözleşme kontrolü**: paket adı, sürüm, minSdk 26, targetSdk 35, `lib/arm64-v8a/libgojni.so`, `classes.dex` doğrulanmadan artifact yüklenmiyor.
+- 60 birim testi.
 ### 0.5.2 — tanı raporu ve motor sürümü
 - **TANI düğmesi**: tek dokunuşla rapor panoya kopyalanır — sürüm, motor (`libbox x.y.z`), cihaz/Android/ABI, durum, uç, gecikme, sağlayıcı, kapsam, son hata ve günlük. Özel anahtar/token **asla** rapora girmez (test edilir).
 - Motor sürümü artık `Libbox.version()`'dan okunuyor ve alt bilgi/Hakkında'da görünüyor.

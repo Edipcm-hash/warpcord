@@ -49,10 +49,14 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
     companion object {
         const val ACTION_START = "com.edpcmhash.warpcord.action.START"
         const val ACTION_STOP = "com.edpcmhash.warpcord.action.STOP"
+        const val ACTION_RESTORE = "com.edpcmhash.warpcord.action.RESTORE"
         const val EXTRA_CONFIG = "config"
         const val EXTRA_INCLUDE = "include"
         private const val CHANNEL_ID = "warpcord"
         private const val NOTIFICATION_ID = 7
+        private const val PREFS = "warpcord_tunnel"
+        private const val KEY_CONFIG = "config"
+        private const val KEY_INCLUDE = "include"
 
         private val _state = MutableStateFlow(TunnelState.DOWN)
         val state: StateFlow<TunnelState> = _state.asStateFlow()
@@ -70,17 +74,27 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
     private var monitorListener: InterfaceUpdateListener? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_STOP -> {
-                stopTunnel()
-                return START_NOT_STICKY
-            }
-            else -> {
-                val config = intent?.getStringExtra(EXTRA_CONFIG).orEmpty()
-                val include = intent?.getStringExtra(EXTRA_INCLUDE).orEmpty()
-                startTunnel(config, include)
-            }
+        val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+        val incoming = intent?.getStringExtra(EXTRA_CONFIG)
+        if (!incoming.isNullOrBlank()) {
+            prefs.edit()
+                .putString(KEY_CONFIG, incoming)
+                .putString(KEY_INCLUDE, intent.getStringExtra(EXTRA_INCLUDE).orEmpty())
+                .apply()
         }
+
+        val plan = ServiceAction.resolve(
+            intent?.action,
+            prefs.getString(KEY_CONFIG, null),
+            prefs.getString(KEY_INCLUDE, null)
+        )
+        if (plan.stop) {
+            if (plan.reason == "no configuration") AppLog.warn("libbox: yeniden başlatma için kayıt yok")
+            stopTunnel()
+            return if (plan.reason == "no configuration") START_NOT_STICKY else START_STICKY
+        }
+        AppLog.info("libbox: servis ${plan.reason}")
+        startTunnel(plan.config, plan.include)
         return START_STICKY
     }
 
