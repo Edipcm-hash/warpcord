@@ -4,3 +4,5 @@ bin/
 *.log
 dist/*
 !dist/WarpCord.exe
+# Derlenen APK'lar repoya girmez (android/dist arsivinde de ignore edilir)
+*.apk
