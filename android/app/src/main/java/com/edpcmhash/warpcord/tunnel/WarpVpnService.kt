@@ -305,16 +305,23 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
             builder.addRoute("::", 0)
         }
 
-        // Per-app capture: only the selected packages enter the tunnel.
-        for (pkg in includePackages) {
-            runCatching { builder.addAllowedApplication(pkg) }
-                .onFailure { AppLog.warn("kapsam: $pkg eklenemedi (${it.message})") }
+        // Android forbids mixing the two allow/deny lists: "addDisallowedApplication:
+        // addAllowedApplication already called". Pick exactly one strategy.
+        if (includePackages.isEmpty()) {
+            // Whole-device scope: capture everything except WarpCord itself, so its
+            // registration and probes never loop into a tunnel that is not up yet.
+            runCatching { builder.addDisallowedApplication(packageName) }
+                .onFailure { AppLog.warn("kendi paketimiz dışlanamadı: ${it.message}") }
+            AppLog.info("kapsam: tüm uygulamalar (WarpCord hariç)")
+        } else {
+            // Per-app scope: apps outside the list (including WarpCord) bypass the
+            // tunnel automatically.
+            for (pkg in includePackages) {
+                runCatching { builder.addAllowedApplication(pkg) }
+                    .onFailure { AppLog.warn("kapsam: $pkg eklenemedi (${it.message})") }
+            }
+            AppLog.info("kapsam: ${includePackages.size} uygulama")
         }
-
-        // WarpCord itself must stay outside: registration, update checks and the
-        // probes would otherwise loop into a tunnel that is not up yet.
-        runCatching { builder.addDisallowedApplication(packageName) }
-            .onFailure { AppLog.warn("kendi paketimiz dışlanamadı: ${it.message}") }
 
         val descriptor = builder.establish() ?: throw IllegalStateException("tun arayüzü kurulamadı")
         tunDescriptor = descriptor
@@ -324,6 +331,7 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
     override fun usePlatformAutoDetectInterfaceControl(): Boolean = true
 
     private var protectedOnce = false
+    private var interfacesLogged = false
     @Volatile private var closing = false
 
     override fun autoDetectInterfaceControl(fd: Int) {
@@ -359,6 +367,10 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
             }
             entries.add(item)
         }
+        if (!interfacesLogged) {
+            interfacesLogged = true
+            AppLog.info("arayüz: ${entries.size} (${entries.joinToString(",") { it.name }})")
+        }
         return NetworkInterfaceList(entries)
     }
 
@@ -382,6 +394,7 @@ class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
         }
         monitorCallback = callback
         runCatching { manager.registerDefaultNetworkCallback(callback) }
+            .onSuccess { AppLog.info("arayüz izleyici kayıtlı") }
             .onFailure { AppLog.warn("arayüz izleyici: ${it.message}") }
     }
 

@@ -46,6 +46,16 @@ SONUC: DPI (tls_record_fragment) calisiyor, Discord API 200.
 ```
 
 Yani parçalama TLS el sıkışmasını bozmuyor, API 200 dönüyor; aynı kural libbox içinde de çalışıyor.
+### 0.6.2 — cihaz logundan üç kök neden (DNS, kapsam listesi, ISP DNS zehri)
+Yeni cihaz logu (Pixel 10 Pro XL, Android 17) üç sorunu net gösterdi:
+
+1. **`no available network interface`**: `auto_detect_interface` açıktı ve libbox arayüz keşfedemeyince DNS bile çözülemiyordu. Kapatıldı — WarpCord zaten tünel dışında olduğu için motorun soketleri doğrudan çıkıyor.
+2. **`addAllowedApplication already called`**: Android, izin listesi ile ret listesini birlikte kabul etmiyor; kendi paketimizi dışlama sessizce başarısız oluyordu. Artık **tek strateji** seçiliyor: kapsam boşsa yalnızca `addDisallowedApplication(WarpCord)`, doluysa yalnızca `addAllowedApplication(...)`.
+3. **DNS zehirlenmesi**: cihazda `discord.com` → `195.175.254.2` (TT block sayfası) çözülüyordu; TLS "trust anchor" hatası bundandı. İki katman eklendi:
+   - Tünel DNS'i artık **DoH** (`https://1.1.1.1/dns-query`).
+   - Uygulamanın kendi istekleri (kayıt, güncelleme, probe) **DoH çözücü** kullanıyor (`Doh.kt`, 10 dk önbellek, 3 test).
+- Arayüz keşfi ve izleyici artık günlüğe yazılıyor (`arayüz: 2 (wlan0,tun0)`, `arayüz izleyici kayıtlı`).
+- Sürüm 6.6.2 (code 17), 74 test.
 ### 0.6.1 — kapsam ve ölçüm etiketi dürüstleşti
 - WarpCord kendi paketi tünelden **dışlandığı** için kapsam özetinden de çıkarıldı (eskiden "Discord, 3 tarayıcı, WarpCord" yazıyordu).
 - Gecikme etiketi **"Discord API (doğrudan)"**: uygulama tünelde olmadığı için bu ölçüm hattın kendisini gösterir; yanıltıcı "tünel gecikmesi" izlenimi kaldırıldı.

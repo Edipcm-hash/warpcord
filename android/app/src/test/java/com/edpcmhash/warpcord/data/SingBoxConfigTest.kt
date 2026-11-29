@@ -40,7 +40,7 @@ class SingBoxConfigTest {
         assertTrue(inbound.getBoolean("auto_route"))
         assertEquals("gvisor", inbound.getString("stack"))
 
-        assertTrue(json.getJSONObject("route").getBoolean("auto_detect_interface"))
+        assertFalse(json.getJSONObject("route").getBoolean("auto_detect_interface"))
         assertEquals("warp", json.getJSONObject("route").getString("final"))
     }
 

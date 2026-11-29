@@ -55,7 +55,7 @@ object SingBoxConfig {
 
         root.put(
             "route", JSONObject()
-                .put("auto_detect_interface", true)
+                .put("auto_detect_interface", false)
                 .put("final", "warp")
                 .put("rules", JSONArray()
                     .put(JSONObject().put("action", "sniff"))
@@ -97,7 +97,7 @@ object SingBoxConfig {
 
         root.put(
             "route", JSONObject()
-                .put("auto_detect_interface", true)
+                .put("auto_detect_interface", false)
                 .put("final", DIRECT)
                 .put("rules", rules)
         )
@@ -158,7 +158,12 @@ object SingBoxConfig {
     private fun dnsSection(): JSONObject = JSONObject()
         .put(
             "servers", JSONArray().put(
-                JSONObject().put("type", "udp").put("tag", "dns").put("server", DNS_SERVER)
+                JSONObject()
+                    .put("type", "https")
+                    .put("tag", "dns")
+                    .put("server", DNS_SERVER)
+                    .put("server_port", 443)
+                    .put("path", "/dns-query")
             )
         )
         .put("final", "dns")
