@@ -8,6 +8,16 @@ Google Play **yok**; APK olarak elle kurulur.
 - Yönetici hakkı, TUN sürücüsü, SYSTEM görevi yok.
 - Ses (UDP) da tünelden geçer (Windows DPI modunda doğrudan gidiyordu).
 
+## 0.5.0 — motor değişti: sing-box libbox (reserved destekli)
+
+Eski motor (`com.wireguard.android:tunnel`, vanilla wireguard-go) WARP'ın zorunlu `reserved` alanını gönderemiyordu; bu yüzden el sıkışma olsa bile trafik geçmiyordu. Artık tünel **sing-box çekirdeği (libbox)** ile çalışıyor:
+
+- `android/app/libs/libbox.aar` — Go + NDK ile derlendi (arm64, ~19 MB AAR), `with_wireguard,with_quic,with_gvisor,with_clash_api`.
+- `WarpVpnService` — `VpnService` + `PlatformInterface`: `openTun` (kapsam uygulamaları `addAllowedApplication` ile), `protect(fd)` ile WARP soketi döngüden korunuyor, arayüz izleyici + `getInterfaces` eklendi.
+- `SingBoxConfig` — tun inbound (gvisor, auto_route), WARP endpoint'i **`reserved` üçlüsü** ile, DNS 1.1.1.1, `route.final=warp`.
+- `WarpViewModel` — hesabı hazırlar, `commandServer.startOrReloadService(config, OverrideOptions())` ile başlatır, servis durumunu izler; 12 sn içinde açılmazsa durdurup hata verir.
+
+Kurulum: aynı APK (üzerine kurulur). Bu sürüm **cihazda doğrulanmadı**; ilk açılışta hata olursa günlükteki `libbox:` satırları belirleyici olacak.
 ## ⚠️ Durum: tünel şu an WARP trafiği taşımıyor (motor sınırı)
 
 0.3.0'a kadar "hiçbir uç yanıt vermedi" hatası alınıyordu. Bu makinede yapılan ölçümler kesin nedeni gösterdi:

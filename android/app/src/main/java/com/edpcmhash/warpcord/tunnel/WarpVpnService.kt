@@ -1,0 +1,338 @@
+package com.edpcmhash.warpcord.tunnel
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.VpnService
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import com.edpcmhash.warpcord.MainActivity
+import com.edpcmhash.warpcord.log.AppLog
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import libbox.BridgeOptions
+import libbox.BridgeSession
+import libbox.CommandServer
+import libbox.CommandServerHandler
+import libbox.ConnectionOwner
+import libbox.InterfaceUpdateListener
+import libbox.Libbox
+import libbox.LocalDNSTransport
+import libbox.NeighborUpdateListener
+import libbox.NetworkInterfaceIterator
+import libbox.Notification as LibboxNotification
+import libbox.OverrideOptions
+import libbox.PlatformInterface
+import libbox.PlatformUser
+import libbox.SetupOptions
+import libbox.ShellSession
+import libbox.StringIterator
+import libbox.SystemProxyStatus
+import libbox.TunOptions
+import libbox.WIFIState
+
+enum class TunnelState { DOWN, STARTING, UP, ERROR }
+
+/**
+ * Runs the sing-box core (libbox) inside a VpnService. This replaces the old
+ * WireGuard GoBackend, which could not send WARP's required `reserved` bytes and
+ * therefore never carried traffic.
+ */
+class WarpVpnService : VpnService(), PlatformInterface, CommandServerHandler {
+
+    companion object {
+        const val ACTION_START = "com.edpcmhash.warpcord.action.START"
+        const val ACTION_STOP = "com.edpcmhash.warpcord.action.STOP"
+        const val EXTRA_CONFIG = "config"
+        const val EXTRA_INCLUDE = "include"
+        private const val CHANNEL_ID = "warpcord"
+        private const val NOTIFICATION_ID = 7
+
+        private val _state = MutableStateFlow(TunnelState.DOWN)
+        val state: StateFlow<TunnelState> = _state.asStateFlow()
+
+        @Volatile
+        var lastError: String? = null
+            private set
+
+        private var server: CommandServer? = null
+        private var setupDone = false
+    }
+
+    private var includePackages: List<String> = emptyList()
+    private var monitorCallback: ConnectivityManager.NetworkCallback? = null
+    private var monitorListener: InterfaceUpdateListener? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_STOP -> {
+                stopTunnel()
+                return START_NOT_STICKY
+            }
+            else -> {
+                val config = intent?.getStringExtra(EXTRA_CONFIG).orEmpty()
+                val include = intent?.getStringExtra(EXTRA_INCLUDE).orEmpty()
+                startTunnel(config, include)
+            }
+        }
+        return START_STICKY
+    }
+
+    private fun startTunnel(config: String, include: String) {
+        includePackages = include.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        _state.value = TunnelState.STARTING
+        startForegroundNotification()
+
+        try {
+            if (!setupDone) {
+                val options = SetupOptions().apply {
+                    basePath = filesDir.absolutePath
+                    workingPath = filesDir.absolutePath
+                    tempPath = cacheDir.absolutePath
+                    fixAndroidStack = true
+                }
+                Libbox.setup(options)
+                setupDone = true
+            }
+
+            val commandServer = server ?: Libbox.newCommandServer(this, this).also {
+                it.start()
+                server = it
+                AppLog.info("libbox: komut sunucusu hazır")
+            }
+
+            val override = OverrideOptions()
+            commandServer.startOrReloadService(config, override)
+            _state.value = TunnelState.UP
+            AppLog.ok("tünel açıldı (libbox)")
+        } catch (ex: Exception) {
+            lastError = "${ex.javaClass.simpleName}: ${ex.message}"
+            AppLog.error("libbox: $lastError")
+            _state.value = TunnelState.ERROR
+            stopTunnel()
+        }
+    }
+
+    private fun stopTunnel() {
+        try {
+            server?.closeService()
+        } catch (ex: Exception) {
+            AppLog.warn("libbox kapatma: ${ex.message}")
+        }
+        try {
+            server?.close()
+        } catch (_: Exception) {
+        }
+        server = null
+        stopMonitor()
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+        _state.value = TunnelState.DOWN
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        stopMonitor()
+        super.onDestroy()
+    }
+
+    override fun onRevoke() {
+        stopTunnel()
+        super.onRevoke()
+    }
+
+    private fun startForegroundNotification() {
+        val manager = getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(CHANNEL_ID) == null) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "WarpCord", NotificationManager.IMPORTANCE_LOW)
+            )
+        }
+        val pending = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("WarpCord")
+            .setContentText("Discord tüneli açık")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setOngoing(true)
+            .setContentIntent(pending)
+            .build()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    // ------------------------------------------------------------- platform ---
+
+    override fun openTun(options: TunOptions): Int {
+        if (prepare(this) != null) throw IllegalStateException("android: vpn izni yok")
+
+        val builder = Builder()
+            .setSession("WarpCord")
+            .setMtu(options.mtu)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(false)
+
+        val v4 = options.inet4Address
+        while (v4.hasNext()) {
+            val prefix = v4.next()
+            builder.addAddress(prefix.address(), prefix.prefix())
+        }
+        val v6 = options.inet6Address
+        while (v6.hasNext()) {
+            val prefix = v6.next()
+            builder.addAddress(prefix.address(), prefix.prefix())
+        }
+
+        val dns = options.dnsServerAddress
+        while (dns.hasNext()) {
+            val address = dns.next()
+            builder.addDnsServer(address)
+        }
+
+        if (options.autoRoute) {
+            builder.addRoute("0.0.0.0", 0)
+            builder.addRoute("::", 0)
+        }
+
+        // Per-app capture: only the selected packages enter the tunnel.
+        for (pkg in includePackages) {
+            runCatching { builder.addAllowedApplication(pkg) }
+                .onFailure { AppLog.warn("kapsam: $pkg eklenemedi (${it.message})") }
+        }
+
+        val descriptor = builder.establish() ?: throw IllegalStateException("tun arayüzü kurulamadı")
+        return descriptor.detachFd()
+    }
+
+    override fun usePlatformAutoDetectInterfaceControl(): Boolean = true
+
+    override fun autoDetectInterfaceControl(fd: Int) {
+        protect(fd)
+    }
+
+    override fun getInterfaces(): NetworkInterfaceIterator {
+        val manager = getSystemService(ConnectivityManager::class.java)
+        val entries = ArrayList<libbox.NetworkInterface>()
+        for (network in manager.allNetworks) {
+            val link = manager.getLinkProperties(network) ?: continue
+            val caps = manager.getNetworkCapabilities(network) ?: continue
+            val name = link.interfaceName ?: continue
+            val item = libbox.NetworkInterface()
+            item.name = name
+            item.index = runCatching { java.net.NetworkInterface.getByName(name)?.index ?: 0 }.getOrDefault(0)
+            item.mtu = link.mtu
+            item.dnsServer = Strings(link.dnsServers.mapNotNull { it.hostAddress }.iterator())
+            item.addresses = Strings(
+                link.linkAddresses.map { "${it.address.hostAddress}/${it.prefixLength}" }.iterator()
+            )
+            item.gateway = Strings(link.routes.mapNotNull { it.gateway?.hostAddress }.iterator())
+            item.metered = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+            item.type = when {
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> Libbox.InterfaceTypeWIFI
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> Libbox.InterfaceTypeCellular
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> Libbox.InterfaceTypeEthernet
+                else -> Libbox.InterfaceTypeOther
+            }
+            entries.add(item)
+        }
+        return NetworkInterfaceList(entries)
+    }
+
+    override fun startDefaultInterfaceMonitor(listener: InterfaceUpdateListener) {
+        monitorListener = listener
+        val manager = getSystemService(ConnectivityManager::class.java)
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = reportDefault(manager, network)
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) =
+                reportDefault(manager, network)
+
+            private fun reportDefault(cm: ConnectivityManager, network: Network) {
+                val link = cm.getLinkProperties(network) ?: return
+                val caps = cm.getNetworkCapabilities(network) ?: return
+                if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return
+                val name = link.interfaceName ?: return
+                val index = runCatching { java.net.NetworkInterface.getByName(name)?.index ?: 0 }.getOrDefault(0)
+                val expensive = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                listener.updateDefaultInterface(name, index, expensive, false)
+            }
+        }
+        monitorCallback = callback
+        runCatching { manager.registerDefaultNetworkCallback(callback) }
+            .onFailure { AppLog.warn("arayüz izleyici: ${it.message}") }
+    }
+
+    override fun closeDefaultInterfaceMonitor(listener: InterfaceUpdateListener) {
+        stopMonitor()
+    }
+
+    private fun stopMonitor() {
+        val callback = monitorCallback ?: return
+        runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(callback) }
+        monitorCallback = null
+        monitorListener = null
+    }
+
+    // Unused platform surface: explicit stubs keep the interface honest.
+    override fun localDNSTransport(): LocalDNSTransport? = null
+    override fun findConnectionOwner(ipProtocol: Int, sourceAddress: String, sourcePort: Int, destinationAddress: String, destinationPort: Int): ConnectionOwner =
+        throw UnsupportedOperationException("process rules are not used")
+
+    override fun underNetworkExtension(): Boolean = false
+    override fun includeAllNetworks(): Boolean = false
+    override fun readWIFIState(): WIFIState? = null
+    override fun clearDNSCache() = Unit
+    override fun sendNotification(notification: LibboxNotification) = Unit
+    override fun cancelNotification(identifier: String, typeID: Int) = Unit
+    override fun registerMyInterface(name: String) = Unit
+    override fun usePlatformShell(): Boolean = false
+    override fun checkPlatformShell() = throw UnsupportedOperationException("shell")
+    override fun openShellSession(user: PlatformUser?, command: String?, environ: StringIterator?, term: String?, rows: Int, cols: Int): ShellSession =
+        throw UnsupportedOperationException("shell")
+    override fun lookupUser(username: String?): PlatformUser = throw UnsupportedOperationException("user")
+    override fun lookupSFTPServer(): String = throw UnsupportedOperationException("sftp")
+    override fun readSystemSSHHostKey(): String = throw UnsupportedOperationException("ssh")
+    override fun tailscaleHostname(): String = ""
+    override fun usePlatformBridge(): Boolean = false
+    override fun createBridge(options: BridgeOptions?): BridgeSession =
+        throw UnsupportedOperationException("bridge")
+    override fun startNeighborMonitor(listener: NeighborUpdateListener?) = throw UnsupportedOperationException("neighbor")
+    override fun closeNeighborMonitor(listener: NeighborUpdateListener?) = Unit
+
+    // --------------------------------------------------- command handler ----
+
+    override fun serviceReload() = Unit
+    override fun serviceStop() = stopTunnel()
+    override fun getSystemProxyStatus(): SystemProxyStatus = SystemProxyStatus().apply {
+        available = false
+        enabled = false
+    }
+    override fun setSystemProxyEnabled(enabled: Boolean) = Unit
+    override fun connectSSHAgent(): Int = -1
+    override fun triggerNativeCrash() = Unit
+    override fun writeDebugMessage(message: String) {
+        if (!message.isNullOrBlank()) AppLog.info("libbox: $message")
+    }
+}
+
+/** Minimal StringIterator over a Kotlin list. */
+internal class Strings(private val source: Iterator<String>) : StringIterator {
+    override fun hasNext(): Boolean = source.hasNext()
+    override fun next(): String = source.next()
+    override fun len(): Int = 0
+}
+
+/** Minimal NetworkInterfaceIterator over a Kotlin list. */
+internal class NetworkInterfaceList(private val items: List<libbox.NetworkInterface>) : NetworkInterfaceIterator {
+    private var index = 0
+    override fun hasNext(): Boolean = index < items.size
+    override fun next(): libbox.NetworkInterface = items[index++]
+}
