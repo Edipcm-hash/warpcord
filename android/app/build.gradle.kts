@@ -25,8 +25,8 @@ android {
         applicationId = "com.edpcmhash.warpcord"
         minSdk = 26
         targetSdk = 35
-        versionCode = 15
-        versionName = "6.6.0"
+        versionCode = 16
+        versionName = "6.6.1"
         ndk {
             // Phones are ARM; shipping x86 libs would double the APK for nothing.
             abiFilters += listOf("arm64-v8a")

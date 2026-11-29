@@ -68,12 +68,9 @@ object TunnelScope {
         if (discordSelected) included.add(DISCORD)
         if (includeBrowsers) included.addAll(installedBrowsers)
 
-        // Always capture ourselves; otherwise the probe measures the raw network.
-        included.add(SELF)
-
         val problem = when {
             !includeDiscord && !includeBrowsers -> Problem.NOTHING_SELECTED
-            included.size == 1 -> Problem.NOTHING_INSTALLED
+            included.isEmpty() -> Problem.NOTHING_INSTALLED
             else -> null
         }
 
@@ -94,7 +91,7 @@ object TunnelScope {
         val parts = ArrayList<String>()
         if (resolution.discordIncluded) parts.add("Discord")
         if (resolution.browsers.isNotEmpty()) parts.add("${resolution.browsers.size} tarayıcı")
-        parts.add("WarpCord")
+        // WarpCord itself is always excluded from the tunnel, so it is not listed.
         return parts.joinToString(", ")
     }
 }

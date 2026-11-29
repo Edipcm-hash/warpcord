@@ -46,6 +46,11 @@ SONUC: DPI (tls_record_fragment) calisiyor, Discord API 200.
 ```
 
 Yani parçalama TLS el sıkışmasını bozmuyor, API 200 dönüyor; aynı kural libbox içinde de çalışıyor.
+### 0.6.1 — kapsam ve ölçüm etiketi dürüstleşti
+- WarpCord kendi paketi tünelden **dışlandığı** için kapsam özetinden de çıkarıldı (eskiden "Discord, 3 tarayıcı, WarpCord" yazıyordu).
+- Gecikme etiketi **"Discord API (doğrudan)"**: uygulama tünelde olmadığı için bu ölçüm hattın kendisini gösterir; yanıltıcı "tünel gecikmesi" izlenimi kaldırıldı.
+- Kapsam seçilmediği/kurulu olmadığı durumlar sadeleştirildi (`included` artık kendini eklemiyor).
+- Sürüm 6.6.1 (code 16), 70 test.
 ### 0.6.0 — motor seçimi: WARP / DPI / Otomatik
 Hat WARP'ı engellediğinde Android'in eli kolu bağlı kalmasın diye sing-box'ın **yerleşik `tls_record_fragment`** kuralı kullanıldı; ayrı bir `warp-frag` gerekmiyor.
 

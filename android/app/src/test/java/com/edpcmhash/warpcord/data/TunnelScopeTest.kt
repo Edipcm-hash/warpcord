@@ -16,7 +16,6 @@ class TunnelScopeTest {
         assertTrue(resolution.included.contains(TunnelScope.DISCORD))
         assertTrue(resolution.included.contains("com.android.chrome"))
         assertTrue(resolution.included.contains("org.mozilla.firefox"))
-        assertTrue(resolution.included.contains(TunnelScope.SELF))
         assertFalse(resolution.included.contains("com.example.other"))
         assertNull(resolution.problem)
         assertEquals(2, resolution.browsers.size)
@@ -44,14 +43,15 @@ class TunnelScopeTest {
     fun selectedButNotInstalledIsReported() {
         val resolution = TunnelScope.resolve(emptySet(), includeDiscord = true, includeBrowsers = true)
         assertEquals(TunnelScope.Problem.NOTHING_INSTALLED, resolution.problem)
-        assertEquals(listOf(TunnelScope.SELF), resolution.included)
+        assertTrue(resolution.included.isEmpty())
     }
 
     @Test
-    fun onlySelfWhenNothingElseSelected() {
+    fun nothingSelectedEvenWhenInstalled() {
         val installed = setOf(TunnelScope.DISCORD)
         val resolution = TunnelScope.resolve(installed, includeDiscord = false, includeBrowsers = false)
-        assertEquals(listOf(TunnelScope.SELF), resolution.included)
+        assertTrue(resolution.included.isEmpty())
+        assertEquals(TunnelScope.Problem.NOTHING_SELECTED, resolution.problem)
     }
 
     @Test
