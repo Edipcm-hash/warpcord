@@ -14,7 +14,7 @@ object SingBoxConfig {
     const val TUN_MTU = 1400
     const val DNS_SERVER = "1.1.1.1"
 
-    fun build(account: WarpAccount, logLevel: String = "warn"): String {
+    fun build(account: WarpAccount, logLevel: String = "info"): String {
         val root = JSONObject()
 
         root.put(

@@ -116,10 +116,15 @@ class WarpViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         AppLog.header("WarpCord ${BuildConfig.VERSION_NAME}")
-        AppLog.info("motor: libbox (sing-box)")
+        AppLog.info("motor: ${engineVersion()}")
         if (account == null) AppLog.info("henüz cihaz kaydı yok") else AppLog.ok("kayıtlı cihaz: ${account.addressV4}")
     }
 
+    private fun engineVersion(): String = try {
+        "libbox ${libbox.Libbox.version()}"
+    } catch (_: Throwable) {
+        "libbox"
+    }
     fun refreshEnvironment() = refreshScope()
 
     fun refreshScope() {

@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.edpcmhash.warpcord.log.AppLog
+import com.edpcmhash.warpcord.ui.Diagnostics
 import com.edpcmhash.warpcord.ui.MainScreen
 import com.edpcmhash.warpcord.ui.Strings
 import com.edpcmhash.warpcord.ui.WarpCordTheme
@@ -60,6 +61,7 @@ class MainActivity : ComponentActivity() {
                     onToggle = { toggleTunnel() },
                     onRepair = { viewModel.repair() },
                     onCheckUpdate = { viewModel.checkUpdate() },
+                    onDiagnostics = { copyDiagnostics() },
                     onScopeChange = { discord, browsers, all -> viewModel.setScope(discord, browsers, all) },
                     onClearLogs = {
                         if (state.phase == Phase.CONNECTING) return@MainScreen
@@ -92,6 +94,13 @@ class MainActivity : ComponentActivity() {
         Toast.makeText(this, Strings.get(Strings.language(this), "copied"), Toast.LENGTH_SHORT).show()
     }
 
+    private fun copyDiagnostics() {
+        val state = viewModel.state.value
+        val report = Diagnostics.report(this, state, state.engineVersion)
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("WarpCord diagnostics", report))
+        Toast.makeText(this, Strings.get(Strings.language(this), "diagnosticsCopied"), Toast.LENGTH_SHORT).show()
+    }
     private fun openUrl(url: String) {
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     }

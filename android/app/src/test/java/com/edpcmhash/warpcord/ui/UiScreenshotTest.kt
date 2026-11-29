@@ -53,6 +53,7 @@ class UiScreenshotTest {
                     onToggle = {},
                     onRepair = {},
                     onCheckUpdate = {},
+                    onDiagnostics = {},
                     onScopeChange = { _, _, _ -> },
                     onClearLogs = {},
                     onCopyLogs = {},

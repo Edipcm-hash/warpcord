@@ -68,6 +68,7 @@ fun MainScreen(
     onToggle: () -> Unit,
     onRepair: () -> Unit,
     onCheckUpdate: () -> Unit,
+    onDiagnostics: () -> Unit,
     onScopeChange: (Boolean, Boolean, Boolean) -> Unit,
     onClearLogs: () -> Unit,
     onCopyLogs: () -> Unit,
@@ -117,6 +118,7 @@ fun MainScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 GhostButton(t(language, "repair"), Modifier.weight(1f), onRepair)
                 GhostButton(t(language, "checkUpdate"), Modifier.weight(1f), onCheckUpdate)
+                GhostButton(t(language, "diagnostics"), Modifier.weight(1f), onDiagnostics)
             }
 
             state.update?.takeIf { state.updateNewer }?.let { release ->
