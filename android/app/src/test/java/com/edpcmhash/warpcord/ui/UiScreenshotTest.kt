@@ -42,13 +42,13 @@ class UiScreenshotTest {
         LogLine("19:10:07", LogKind.ERROR, "kayıt başarısız: HTTP 429")
     )
 
-    private fun shoot(name: String, state: WarpState) {
+    private fun shoot(name: String, state: WarpState, language: String = Strings.TR) {
         compose.activity.setContent {
             WarpCordTheme {
                 MainScreen(
                     state = state,
                     logs = logs(),
-                    language = Strings.TR,
+                    language = language,
                     animate = false,
                     onToggle = {},
                     onRepair = {},
@@ -92,9 +92,9 @@ class UiScreenshotTest {
                 phase = Phase.IDLE,
                 discordInstalled = true,
                 browsersInstalled = 3,
-                scopeSummary = "Discord, 3 tarayıcı, WarpCord",
+                scopeSummary = "Discord, 3 tarayıcı",
                 hasAccount = true,
-                engineVersion = "0.0.20230706"
+                engineVersion = "libbox 1.14.6"
             )
         )
     }
@@ -112,13 +112,34 @@ class UiScreenshotTest {
                 connectedAt = System.currentTimeMillis() - 125_000,
                 discordInstalled = true,
                 browsersInstalled = 3,
-                scopeSummary = "Discord, 3 tarayıcı, WarpCord",
+                scopeSummary = "Discord, 3 tarayıcı",
                 hasAccount = true,
-                engineVersion = "0.0.20230706"
+                engineVersion = "libbox 1.14.6"
             )
         )
     }
 
+    @Test
+    fun englishScreen() {
+        shoot(
+            "en",
+            WarpState(
+                phase = Phase.CONNECTED,
+                endpoint = "162.159.192.9:2408",
+                latencyMs = 81,
+                rx = 2_400_000,
+                tx = 640_000,
+                connectedAt = System.currentTimeMillis() - 65_000,
+                discordInstalled = true,
+                browsersInstalled = 2,
+                scopeSummary = "Discord, 2 browsers",
+                provider = "AS9121 · Turk Telekom",
+                hasAccount = true,
+                engineVersion = "libbox 1.14.6"
+            ),
+            language = Strings.EN
+        )
+    }
     @Test
     fun problemAndMissingDiscord() {
         shoot(
@@ -130,9 +151,9 @@ class UiScreenshotTest {
                 includeDiscord = true,
                 includeBrowsers = true,
                 browsersInstalled = 2,
-                scopeSummary = "2 tarayıcı, WarpCord",
+                scopeSummary = "2 tarayıcı",
                 hasAccount = true,
-                engineVersion = "0.0.20230706"
+                engineVersion = "libbox 1.14.6"
             )
         )
     }
