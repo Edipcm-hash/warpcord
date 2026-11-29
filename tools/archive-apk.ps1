@@ -37,8 +37,14 @@ $versionCode = if ($badge -match "versionCode='([^']+)'") { $matches[1] } else {
 # Surum adi: 6.6.1 -> 0.6.1 (Android yayin numarasi, versionCode - 9)
 $release = "0.$($versionName.Split('.')[1]).$($versionName.Split('.')[2])"
 $target = Join-Path $dist "WarpCord-$release.apk"
-Copy-Item $Source $target -Force
-Write-Host "arsive eklendi: $(Split-Path -Leaf $target) ($versionName / $versionCode)"
+$sourceFull = (Resolve-Path $Source).Path
+$targetFull = [IO.Path]::GetFullPath($target)
+if ($sourceFull -ne $targetFull) {
+    Copy-Item $sourceFull $targetFull -Force
+    Write-Host "arsive eklendi: $(Split-Path -Leaf $target) ($versionName / $versionCode)"
+} else {
+    Write-Host "zaten arsivde: $(Split-Path -Leaf $target) ($versionName / $versionCode)"
+}
 
 # INDEX.md'yi yeniden uret
 $files = Get-ChildItem $dist -Filter '*.apk' | Sort-Object Name -Descending
