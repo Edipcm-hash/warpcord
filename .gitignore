@@ -1,6 +1,7 @@
 # secrets and generated artifacts
 config.json
-bin/
+bin/*
+!bin/sing-box.exe
 *.log
 dist/*
 !dist/WarpCord.exe
@@ -9,3 +10,4 @@ dist/*
 
 old/
 nestofnet/
+
