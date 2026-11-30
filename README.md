@@ -5,7 +5,7 @@
 > a native C# supervisor. Open **[nestofnet/README.md](nestofnet/README.md)** or run
 > `NestOfNET.bat`. This WarpCord documentation is kept as the legacy reference.
 
-# WarpCord
+# WarpCord — with Cable Engine
 
 A Discord-only split tunnel: **only Discord traffic** leaves through the tunnel, everything else keeps going direct. No VPS, no account, no routing your whole machine through a VPN.
 
@@ -185,3 +185,4 @@ Full notes: [CHANGELOG.md](CHANGELOG.md)
 Built for my own use; use it at your own risk and within the laws where you live. Not affiliated with Discord or Cloudflare; WARP is a free Cloudflare service with no availability guarantee.
 
 MIT licensed.
+

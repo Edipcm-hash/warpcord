@@ -5,7 +5,7 @@ Türkçe | **[English](README.md)** &nbsp; [![build](https://github.com/Edipcm-h
 > **[nestofnet/README.md](nestofnet/README.md)** veya `NestOfNET.bat`. Bu WarpCord belgesi
 > eski sürüm başvurusu olarak kalıyor.
 
-# WarpCord
+# WarpCord — with Cable Engine
 
 Discord'a özel split tunnel: **yalnızca Discord trafiği** tünelden çıkar, geri kalan her şey doğrudan gider. VPS yok, hesap yok, tüm cihazı VPN'e sokmak yok.
 
@@ -195,3 +195,4 @@ Windows 11 25H2'de (MOTW + `RemoteSigned`, sıfırdan kurulum) 18/18 kontrol ge�
 Kendi kullanımım için geliştirdim; kendi riskinle ve bulunduğun yerin yasalarına uygun kullan. Discord veya Cloudflare ile bağlantılı değildir; WARP ücretsiz bir Cloudflare servisidir, çalışma garantisi yoktur.
 
 MIT lisanslı.
+
