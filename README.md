@@ -1,5 +1,10 @@
 **[Türkçe](README.tr.md)** | English &nbsp; [![build](https://github.com/Edipcm-hash/warpcord/actions/workflows/build.yml/badge.svg)](https://github.com/Edipcm-hash/warpcord/actions/workflows/build.yml) [![android](https://github.com/Edipcm-hash/warpcord/actions/workflows/android.yml/badge.svg)](https://github.com/Edipcm-hash/warpcord/actions/workflows/android.yml)
 
+> **NestOfNET is the merged successor of WarpCord and NetCord.** One app, one engine and
+> one scope for Discord, the default browser and your own apps — with a new aurora UI and
+> a native C# supervisor. Open **[nestofnet/README.md](nestofnet/README.md)** or run
+> `NestOfNET.bat`. This WarpCord documentation is kept as the legacy reference.
+
 # WarpCord
 
 A Discord-only split tunnel: **only Discord traffic** leaves through the tunnel, everything else keeps going direct. No VPS, no account, no routing your whole machine through a VPN.

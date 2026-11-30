@@ -1,5 +1,10 @@
 Türkçe | **[English](README.md)** &nbsp; [![build](https://github.com/Edipcm-hash/warpcord/actions/workflows/build.yml/badge.svg)](https://github.com/Edipcm-hash/warpcord/actions/workflows/build.yml) [![android](https://github.com/Edipcm-hash/warpcord/actions/workflows/android.yml/badge.svg)](https://github.com/Edipcm-hash/warpcord/actions/workflows/android.yml)
 
+> **NestOfNET, WarpCord ve NetCord'un birleşik sürümüdür.** Discord, varsayılan tarayıcı ve
+> kendi uygulamaların tek kapsamda; yeni aurora arayüzü ve derlenmiş C# gözcü motoru.
+> **[nestofnet/README.md](nestofnet/README.md)** veya `NestOfNET.bat`. Bu WarpCord belgesi
+> eski sürüm başvurusu olarak kalıyor.
+
 # WarpCord
 
 Discord'a özel split tunnel: **yalnızca Discord trafiği** tünelden çıkar, geri kalan her şey doğrudan gider. VPS yok, hesap yok, tüm cihazı VPN'e sokmak yok.
